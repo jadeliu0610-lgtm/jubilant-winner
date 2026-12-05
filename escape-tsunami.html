@@ -1,0 +1,2762 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="theme-color" content="#0a1024">
+<title>Escape Tsunami · Brain Rot｜逃离烂梗海啸</title>
+<style>
+/* ============ 基础 ============ */
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;overflow:hidden;background:#05070f;color:#eaf0ff;
+  font-family:"Nunito","PingFang SC","Hiragino Sans GB","Microsoft YaHei",system-ui,sans-serif}
+canvas{position:fixed;inset:0;display:block;touch-action:none}
+button{font-family:inherit;border:0;cursor:pointer;color:inherit;background:none}
+.hidden{display:none!important}
+:root{
+  --gold:#ffd166; --gold2:#ffb703; --mint:#4ade80; --sky:#38bdf8;
+  --rose:#fb7185; --violet:#a78bfa; --ink:#0b1226;
+  --panel:linear-gradient(180deg,rgba(18,26,53,.94),rgba(9,14,30,.94));
+  --stroke:rgba(255,255,255,.13);
+}
+
+/* ============ HUD ============ */
+#hud{position:fixed;inset:0;z-index:10;pointer-events:none;
+  padding:calc(10px + env(safe-area-inset-top)) 12px 12px}
+#topbar{display:grid;grid-template-columns:auto 1fr auto;gap:10px;align-items:start}
+
+.card{background:var(--panel);border:1px solid var(--stroke);border-radius:18px;
+  box-shadow:0 18px 40px rgba(0,0,0,.45), inset 0 1px 0 rgba(255,255,255,.06);
+  backdrop-filter:blur(14px) saturate(1.15);-webkit-backdrop-filter:blur(14px) saturate(1.15)}
+
+.money-card{padding:9px 16px 8px;min-width:172px;position:relative;overflow:hidden}
+.money-card:after{content:"";position:absolute;left:-40%;top:-120%;width:60%;height:300%;
+  background:linear-gradient(90deg,transparent,rgba(255,209,102,.10),transparent);transform:rotate(18deg)}
+.money-row{display:flex;align-items:center;gap:8px;font-weight:900;font-size:24px;
+  color:#fff;letter-spacing:.3px;line-height:1.05;text-shadow:0 2px 8px rgba(0,0,0,.4)}
+.money-row .coin{font-size:19px;filter:drop-shadow(0 2px 4px rgba(0,0,0,.4));animation:bob 2.6s ease-in-out infinite}
+.money-sub{display:flex;gap:6px;align-items:center;font-size:11.5px;color:#9db0d4;font-weight:800;margin-top:3px}
+.money-sub b{color:#5ee6a8;font-weight:900}
+.money-sub .dot{opacity:.5}
+
+.wave-card{justify-self:center;padding:8px 16px 9px;min-width:246px;text-align:center;
+  border-color:rgba(255,255,255,.16);position:relative;transition:box-shadow .25s,border-color .25s}
+.wave-card.warn{border-color:var(--wc,#fb7185);
+  box-shadow:0 0 0 1px var(--wc,#fb7185),0 0 34px -4px var(--wc,#fb7185);
+  animation:warnPulse 1s ease-in-out infinite}
+.wave-top{display:flex;align-items:center;justify-content:center;gap:7px;font-weight:900;font-size:14px;line-height:1.2}
+.wave-dot{width:10px;height:10px;border-radius:50%;background:#7f8aa3;box-shadow:0 0 10px currentColor}
+.wave-sub{font-size:11.5px;color:#9db0d4;font-weight:800;margin-top:2px;letter-spacing:.2px}
+.wave-bar{height:4px;border-radius:99px;background:rgba(255,255,255,.10);margin-top:6px;overflow:hidden}
+.wave-bar i{display:block;height:100%;width:0%;border-radius:99px;background:var(--wc,#64748b);
+  transition:width .1s linear,background .2s}
+
+.top-actions{display:flex;gap:8px;justify-self:end;pointer-events:auto;flex-wrap:wrap;justify-content:flex-end}
+.hbtn{background:var(--panel);border:1px solid var(--stroke);border-radius:13px;
+  padding:9px 12px;font-size:12px;font-weight:900;color:#dbe6ff;display:flex;align-items:center;gap:6px;
+  box-shadow:0 10px 24px rgba(0,0,0,.35);transition:transform .15s,border-color .15s,background .15s}
+.hbtn:hover{transform:translateY(-2px);border-color:rgba(124,212,255,.5);background:rgba(28,40,74,.92)}
+.hbtn.icon{padding:9px 12px;font-size:15px}
+.hbtn:active{transform:translateY(0) scale(.97)}
+
+#stats{position:absolute;left:12px;top:calc(84px + env(safe-area-inset-top));display:flex;flex-direction:column;gap:6px}
+.chip{display:flex;align-items:center;gap:7px;background:rgba(8,13,28,.62);border:1px solid rgba(255,255,255,.09);
+  border-radius:11px;padding:5px 11px;font-size:11.5px;font-weight:800;color:#c9d6f2;
+  backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);width:max-content}
+.chip b{font-size:12px;filter:grayscale(.1)}
+.chip span{letter-spacing:.2px}
+
+#zoneTag{position:absolute;right:12px;top:calc(84px + env(safe-area-inset-top));
+  text-align:right;display:flex;flex-direction:column;gap:1px;
+  background:rgba(8,13,28,.55);border:1px solid rgba(255,255,255,.10);border-radius:12px;
+  padding:6px 11px;backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);
+  text-shadow:0 2px 10px rgba(0,0,0,.55)}
+#zoneName{font-size:13px;font-weight:900;letter-spacing:.4px;color:#fff;opacity:.95}
+#zoneDepth{font-size:11px;font-weight:800;color:#9db0d4}
+
+#banner{position:absolute;left:50%;top:calc(120px + env(safe-area-inset-top));transform:translateX(-50%);
+  padding:10px 26px;border-radius:999px;font-weight:900;font-size:15px;letter-spacing:.4px;
+  background:rgba(10,16,34,.82);border:1px solid currentColor;box-shadow:0 0 30px -6px currentColor;
+  animation:warnPulse 1s ease-in-out infinite;backdrop-filter:blur(8px);white-space:nowrap}
+
+#bottom{position:absolute;left:50%;bottom:calc(14px + env(safe-area-inset-bottom));transform:translateX(-50%);
+  display:flex;flex-direction:column;align-items:center;gap:7px;width:min(680px,92vw)}
+#carryRow{display:flex;gap:6px;justify-content:center;flex-wrap:wrap;min-height:0}
+.carry-chip{display:flex;align-items:center;gap:4px;background:rgba(8,13,28,.72);border:1px solid rgba(255,255,255,.14);
+  border-radius:99px;padding:3px 9px 3px 5px;font-size:15px;box-shadow:0 4px 14px rgba(0,0,0,.35);
+  animation:popIn .22s cubic-bezier(.2,1.6,.4,1)}
+.carry-chip small{font-size:10px;font-weight:900;color:#9db0d4}
+#staminaWrap{width:min(300px,60vw);height:7px;border-radius:99px;background:rgba(4,8,18,.6);
+  border:1px solid rgba(255,255,255,.10);overflow:hidden;backdrop-filter:blur(6px)}
+#stamina{display:block;height:100%;width:100%;border-radius:99px;
+  background:linear-gradient(90deg,#34d399,#a3e635);transition:width .08s linear}
+#hint{font-size:10.5px;font-weight:800;color:rgba(210,225,255,.78);letter-spacing:.3px;text-align:center;
+  text-shadow:0 2px 8px rgba(0,0,0,.65);line-height:1.5;background:rgba(6,10,22,.55);
+  border:1px solid rgba(255,255,255,.07);padding:3px 12px;border-radius:99px;
+  max-width:92vw;white-space:normal;backdrop-filter:blur(6px)}
+
+#toasts{position:absolute;left:50%;bottom:calc(96px + env(safe-area-inset-bottom));transform:translateX(-50%);
+  display:flex;flex-direction:column-reverse;align-items:center;gap:6px;width:max-content;max-width:92vw}
+.toast{background:rgba(8,13,28,.9);border:1px solid rgba(255,255,255,.14);border-left:3px solid currentColor;
+  border-radius:10px;padding:7px 14px;font-size:12px;font-weight:800;color:#e8f0ff;
+  box-shadow:0 12px 30px rgba(0,0,0,.4);animation:toastIn .25s ease both;backdrop-filter:blur(10px)}
+
+/* ============ 移动端控制 ============ */
+#joystick{position:absolute;left:18px;bottom:calc(22px + env(safe-area-inset-bottom));
+  display:flex;align-items:flex-end;gap:14px;pointer-events:none}
+#joyBase{width:118px;height:118px;border-radius:50%;pointer-events:auto;
+  background:radial-gradient(circle at 50% 45%,rgba(120,170,255,.16),rgba(8,13,28,.5) 70%);
+  border:2px solid rgba(255,255,255,.18);box-shadow:inset 0 0 30px rgba(0,0,0,.4),0 10px 30px rgba(0,0,0,.35);
+  position:relative;touch-action:none}
+#joyKnob{position:absolute;left:50%;top:50%;width:52px;height:52px;margin:-26px 0 0 -26px;border-radius:50%;
+  background:radial-gradient(circle at 35% 30%,#bfe3ff,#5aa9ff 60%,#2b6fd6);
+  border:2px solid rgba(255,255,255,.55);box-shadow:0 6px 18px rgba(0,0,0,.45)}
+#sprintBtn{pointer-events:auto;width:76px;height:76px;border-radius:50%;
+  background:radial-gradient(circle at 35% 30%,#fff1b8,#ffc23d 55%,#e08b00);
+  color:#3b2600;font-weight:900;font-size:11px;line-height:1.25;border:2px solid rgba(255,255,255,.5);
+  box-shadow:0 10px 26px rgba(224,139,0,.35);touch-action:none}
+#sprintBtn:active{transform:scale(.94)}
+
+/* ============ 弹窗 ============ */
+#modal{position:fixed;inset:0;z-index:30;display:flex;align-items:center;justify-content:center;padding:14px}
+.modal-bg{position:absolute;inset:0;background:rgba(3,6,15,.62);backdrop-filter:blur(5px);-webkit-backdrop-filter:blur(5px)}
+.modal-card{position:relative;width:min(940px,96vw);max-height:88vh;display:flex;flex-direction:column;
+  background:linear-gradient(180deg,#121a35,#0a1021);border:1px solid rgba(255,255,255,.15);
+  border-radius:24px;box-shadow:0 50px 100px rgba(0,0,0,.65),inset 0 1px 0 rgba(255,255,255,.08);
+  overflow:hidden;animation:modalIn .22s cubic-bezier(.2,1.2,.4,1)}
+#panelBody{padding:18px 20px 26px;overflow-y:auto;overscroll-behavior:contain}
+#panelBody::-webkit-scrollbar{width:8px}
+#panelBody::-webkit-scrollbar-thumb{background:rgba(255,255,255,.16);border-radius:9px}
+
+.panel-head{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;margin-bottom:14px}
+.panel-head h2{margin:0;font-size:20px;letter-spacing:.3px}
+.panel-head .sub{margin:4px 0 0;font-size:12px;color:#93a5c9;font-weight:800}
+.xbtn{width:36px;height:36px;border-radius:11px;background:rgba(255,255,255,.06);
+  border:1px solid rgba(255,255,255,.12);font-size:16px;font-weight:900;flex:0 0 auto}
+.xbtn:hover{background:rgba(255,255,255,.13)}
+
+.ups{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.up-card{display:flex;gap:12px;align-items:center;background:rgba(255,255,255,.045);
+  border:1px solid rgba(255,255,255,.09);border-radius:16px;padding:12px 13px}
+.up-ico{width:44px;height:44px;flex:0 0 44px;border-radius:13px;display:grid;place-items:center;font-size:22px;
+  background:linear-gradient(160deg,rgba(94,230,168,.18),rgba(56,189,248,.10));
+  border:1px solid rgba(255,255,255,.09)}
+.up-main{flex:1;min-width:0}
+.up-title{font-size:13.5px;font-weight:900;display:flex;align-items:center;gap:7px}
+.up-title .lv{font-size:10.5px;background:rgba(255,255,255,.10);padding:2px 7px;border-radius:99px;color:#bcd0f4}
+.up-desc{font-size:11px;color:#93a5c9;font-weight:800;margin-top:3px}
+.bar{height:5px;border-radius:99px;background:rgba(255,255,255,.08);margin-top:7px;overflow:hidden}
+.bar i{display:block;height:100%;border-radius:99px;background:linear-gradient(90deg,#38bdf8,#a78bfa)}
+.buy{flex:0 0 auto;min-width:76px;padding:9px 10px;border-radius:11px;font-size:11.5px;font-weight:900;
+  background:linear-gradient(180deg,#5ee6a8,#22b573);color:#042a18;
+  box-shadow:0 6px 16px rgba(34,181,115,.25);transition:transform .12s,filter .12s;white-space:nowrap}
+.buy:hover{filter:brightness(1.08);transform:translateY(-1px)}
+.buy:disabled{background:rgba(255,255,255,.07);color:#6b7c9b;box-shadow:none;cursor:not-allowed;transform:none}
+.buy.max{background:rgba(167,139,250,.18);color:#c4b5fd}
+
+.rebirth-box{margin-top:14px;padding:14px 16px;border-radius:16px;
+  background:linear-gradient(135deg,rgba(255,209,102,.10),rgba(168,85,247,.10));
+  border:1px solid rgba(255,209,102,.25)}
+.rebirth-head{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.rebirth-head h3{margin:0;font-size:15px}
+.rebirth-head .req{font-size:11px;color:#b9c8e6;font-weight:800}
+.tips{margin-top:14px;font-size:11.5px;line-height:1.75;color:#8fa2c6;font-weight:700;
+  background:rgba(255,255,255,.03);border-radius:12px;padding:10px 13px;border:1px dashed rgba(255,255,255,.10)}
+
+/* 图鉴 */
+.idx-group{margin-bottom:16px}
+.idx-group h3{margin:0 0 8px;font-size:13px;letter-spacing:.6px;display:flex;align-items:center;gap:8px}
+.idx-group h3 .dot{width:8px;height:8px;border-radius:50%}
+.idx-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(154px,1fr));gap:8px}
+.idx-item{display:flex;align-items:center;gap:9px;padding:8px 10px;border-radius:12px;
+  background:rgba(255,255,255,.045);border:1px solid rgba(255,255,255,.08);min-height:52px}
+.idx-item.locked{opacity:.42;filter:grayscale(.7)}
+.idx-emoji{font-size:22px;width:30px;text-align:center;flex:0 0 30px;filter:drop-shadow(0 2px 4px rgba(0,0,0,.4))}
+.idx-name{font-size:11.5px;font-weight:900;line-height:1.22;white-space:normal;overflow:hidden;
+  display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+.idx-val{font-size:10px;color:#93a5c9;font-weight:800;margin-top:2px}
+.idx-item .rar{font-size:9px;font-weight:900;letter-spacing:.4px;text-transform:uppercase}
+
+/* 基地 */
+.base-summary{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:12px}
+.pill{background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.1);border-radius:99px;
+  padding:6px 12px;font-size:11.5px;font-weight:900;color:#bcd0f4}
+.pill b{color:#fff}
+.item-row{display:flex;align-items:center;gap:10px;padding:9px 11px;border-radius:13px;margin-bottom:6px;
+  background:rgba(255,255,255,.035);border:1px solid rgba(255,255,255,.07)}
+.item-row.active{background:linear-gradient(90deg,rgba(94,230,168,.10),rgba(255,255,255,.03));
+  border-color:rgba(94,230,168,.28)}
+.ir-emoji{font-size:24px;width:34px;text-align:center;flex:0 0 34px}
+.ir-main{flex:1;min-width:0}
+.ir-name{font-size:12.5px;font-weight:900;display:flex;gap:7px;align-items:center;white-space:nowrap;overflow:hidden}
+.ir-sub{font-size:10.5px;color:#93a5c9;font-weight:800;margin-top:2px}
+.up-mini{padding:7px 10px;border-radius:9px;font-size:10.5px;font-weight:900;
+  background:rgba(56,189,248,.16);border:1px solid rgba(56,189,248,.3);color:#bae6fd;white-space:nowrap}
+.up-mini:disabled{opacity:.45;cursor:not-allowed}
+.empty{text-align:center;color:#7d8fae;font-size:12px;font-weight:800;padding:30px 0}
+
+/* 帮助 */
+.help-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.help-item{background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.08);border-radius:13px;padding:11px 13px}
+.help-item h4{margin:0 0 4px;font-size:12.5px}
+.help-item p{margin:0;font-size:11px;line-height:1.65;color:#93a5c9;font-weight:700}
+
+/* ============ 开始界面 ============ */
+#start{position:fixed;inset:0;z-index:40;display:flex;align-items:center;justify-content:center;padding:18px;
+  background:radial-gradient(1200px 700px at 50% -10%,#1c2f72 0%,#0a1024 52%,#04060f 100%);overflow:hidden}
+#start:before{content:"";position:absolute;inset:0;pointer-events:none;
+  background:radial-gradient(620px 320px at 12% 88%,rgba(56,189,248,.20),transparent 70%),
+             radial-gradient(560px 320px at 90% 80%,rgba(168,85,247,.20),transparent 70%)}
+.start-emoji{position:absolute;font-size:38px;opacity:.5;animation:floaty 7s ease-in-out infinite;filter:blur(.3px)}
+.start-card{position:relative;width:min(700px,94vw);max-height:94vh;overflow-y:auto;
+  background:linear-gradient(180deg,rgba(17,25,52,.92),rgba(8,12,26,.94));
+  border:1px solid rgba(255,255,255,.14);border-radius:26px;padding:26px 28px 22px;
+  box-shadow:0 50px 120px rgba(0,0,0,.7),inset 0 1px 0 rgba(255,255,255,.08);text-align:center}
+.logo{font-size:clamp(30px,6vw,46px);font-weight:900;letter-spacing:1.5px;line-height:1;
+  background:linear-gradient(180deg,#fff,#9fd8ff 55%,#4aa8ff);-webkit-background-clip:text;background-clip:text;
+  color:transparent;filter:drop-shadow(0 6px 22px rgba(56,189,248,.35))}
+.logo span{background:linear-gradient(180deg,#fff2b8,#ffbe2e);-webkit-background-clip:text;background-clip:text;color:transparent}
+.logo-sub{margin-top:7px;font-size:13px;font-weight:900;letter-spacing:4px;color:#ffd166;opacity:.95}
+.start-desc{margin:14px auto 0;max-width:520px;font-size:12.5px;line-height:1.8;color:#9fb1d3;font-weight:700}
+.start-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:16px 0 18px;text-align:left}
+.sg{display:flex;gap:9px;align-items:flex-start;background:rgba(255,255,255,.045);border:1px solid rgba(255,255,255,.08);
+  border-radius:12px;padding:9px 11px}
+.sg b{font-size:16px;line-height:1.1}
+.sg div{font-size:11px;line-height:1.5;color:#9fb1d3;font-weight:700}
+.sg div strong{display:block;color:#eaf0ff;font-size:11.5px;font-weight:900;margin-bottom:1px}
+#playBtn{width:100%;padding:15px;border-radius:16px;font-size:17px;font-weight:900;letter-spacing:.6px;
+  background:linear-gradient(180deg,#ffe08a,#ffb703);color:#3a2400;
+  box-shadow:0 16px 36px rgba(255,183,3,.28),inset 0 1px 0 rgba(255,255,255,.6);transition:transform .12s,filter .12s}
+#playBtn:hover{filter:brightness(1.05);transform:translateY(-2px)}
+.start-foot{margin-top:12px;display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;
+  font-size:10.5px;color:#6f81a3;font-weight:800}
+#resetBtn{font-size:10.5px;color:#8ea3c9;text-decoration:underline;font-weight:800}
+#resetBtn:hover{color:#fb7185}
+
+/* ============ 动画 ============ */
+@keyframes bob{0%,100%{transform:translateY(0)}50%{transform:translateY(-3px)}}
+@keyframes warnPulse{0%,100%{opacity:1}50%{opacity:.66}}
+@keyframes toastIn{from{opacity:0;transform:translateY(10px) scale(.96)}to{opacity:1;transform:none}}
+@keyframes popIn{from{opacity:0;transform:scale(.6)}to{opacity:1;transform:scale(1)}}
+@keyframes modalIn{from{opacity:0;transform:translateY(16px) scale(.97)}to{opacity:1;transform:none}}
+@keyframes floaty{0%,100%{transform:translateY(0) rotate(-4deg)}50%{transform:translateY(-16px) rotate(4deg)}}
+
+/* ============ 响应式 ============ */
+@media (max-width:820px){
+  #topbar{grid-template-columns:auto 1fr;gap:8px}
+  #zoneTag{display:none}
+  #hint{display:none}
+  #banner{display:none}
+  .chip:nth-child(4){display:none}
+  .top-actions{grid-column:1 / -1;justify-self:stretch;justify-content:center;margin-top:2px}
+  .hbtn span{display:none}
+  .hbtn{padding:8px 11px;font-size:15px}
+  .wave-card{min-width:0;padding:7px 12px;grid-column:2;grid-row:1}
+  .money-card{min-width:0;padding:7px 13px}
+  .money-row{font-size:20px}
+  #stats{top:calc(150px + env(safe-area-inset-top));left:10px;gap:5px}
+  .chip{padding:4px 9px;font-size:10.5px;background:rgba(8,13,28,.5)}
+  .ups{grid-template-columns:1fr}
+  .start-grid{grid-template-columns:1fr}
+  .help-grid{grid-template-columns:1fr}
+  .start-card{padding:20px 18px 16px}
+  .idx-grid{grid-template-columns:repeat(auto-fill,minmax(132px,1fr))}
+  #hint{font-size:9.5px}
+  #bottom{bottom:calc(10px + env(safe-area-inset-bottom));width:94vw}
+  #toasts{bottom:calc(150px + env(safe-area-inset-bottom))}
+}
+@media (max-height:560px){
+  #stats,#zoneTag,#hint,#banner{display:none}
+  #topbar{grid-template-columns:auto 1fr;gap:7px}
+  .top-actions{grid-column:1 / -1;justify-self:center;margin-top:1px}
+  .hbtn span{display:none}
+  .hbtn{padding:6px 10px;font-size:14px}
+  .wave-card{min-width:0;padding:6px 10px}
+  .money-card{padding:6px 12px;min-width:0}
+  .money-row{font-size:18px}
+  #joystick{left:12px;bottom:calc(12px + env(safe-area-inset-bottom));gap:10px}
+  #joyBase{width:92px;height:92px}
+  #joyKnob{width:42px;height:42px;margin:-21px 0 0 -21px}
+  #sprintBtn{width:64px;height:64px;font-size:10px}
+  #bottom{bottom:calc(8px + env(safe-area-inset-bottom))}
+  #toasts{bottom:calc(86px + env(safe-area-inset-bottom))}
+  .start-card{padding:14px 18px}
+  .start-desc{display:none}
+}
+</style>
+</head>
+<body>
+<canvas id="game"></canvas>
+
+<div id="hud" class="hidden">
+  <div id="topbar">
+    <div class="card money-card">
+      <div class="money-row"><span class="coin">💰</span><span id="cash">$0</span></div>
+      <div class="money-sub"><b id="income">$0/s</b><span class="dot">·</span><span id="mult">x1.00</span></div>
+    </div>
+
+    <div class="card wave-card" id="waveCard">
+      <div class="wave-top"><span class="wave-dot" id="waveDot"></span><span id="waveTitle">下一波 · Next Wave</span></div>
+      <div class="wave-sub" id="waveSub">准备出发 Get ready</div>
+      <div class="wave-bar"><i id="waveBar"></i></div>
+    </div>
+
+    <div class="top-actions">
+      <button class="hbtn" data-panel="shop">🛒 <span>商店 Shop</span></button>
+      <button class="hbtn" data-panel="base">🏠 <span>基地 Base</span></button>
+      <button class="hbtn" data-panel="index">📖 <span>图鉴 Index</span></button>
+      <button class="hbtn icon" id="muteBtn" title="音效 Sound">🔊</button>
+      <button class="hbtn icon" data-panel="help" title="帮助 Help">❔</button>
+    </div>
+  </div>
+
+  <div id="stats">
+    <div class="chip"><b>👟</b><span id="statSpeed">速度 Speed Lv.1</span></div>
+    <div class="chip"><b>🎒</b><span id="statCarry">携带 Carry 0/1</span></div>
+    <div class="chip"><b>🏠</b><span id="statSlots">槽位 Slots 0/3</span></div>
+    <div class="chip"><b>🌀</b><span id="statRebirth">重生 Rebirth 0/20</span></div>
+  </div>
+
+  <div id="zoneTag">
+    <span id="zoneName">烂梗郊区 · Meme Suburbs</span>
+    <span id="zoneDepth">120m</span>
+  </div>
+
+  <div id="banner" class="hidden">⚠ 海啸警报 · 快跳进沟渠！</div>
+
+  <div id="bottom">
+    <div id="carryRow"></div>
+    <div id="staminaWrap"><i id="stamina"></i></div>
+    <div id="hint">WASD 移动 · Shift 冲刺 · 空格跳跃 · 走进沟渠可躲海啸 · E 商店 · Esc 关闭</div>
+  </div>
+
+  <div id="joystick" class="hidden">
+    <div id="joyBase"><div id="joyKnob"></div></div>
+    <button id="sprintBtn">冲刺<br>SPRINT</button>
+  </div>
+
+  <div id="toasts"></div>
+</div>
+
+<div id="modal" class="hidden">
+  <div class="modal-bg" data-close="1"></div>
+  <div class="modal-card"><div id="panelBody"></div></div>
+</div>
+
+<div id="start">
+  <div class="start-emoji" style="left:6%;top:16%;animation-delay:-1s">🚽</div>
+  <div class="start-emoji" style="left:16%;top:68%;animation-delay:-3s">🦈</div>
+  <div class="start-emoji" style="right:8%;top:22%;animation-delay:-2s">☕</div>
+  <div class="start-emoji" style="right:14%;top:66%;animation-delay:-4.5s">🥝</div>
+  <div class="start-emoji" style="left:44%;top:8%;animation-delay:-2.7s">🌊</div>
+
+  <div class="start-card">
+    <div class="logo">ESCAPE <span>TSUNAMI</span></div>
+    <div class="logo-sub">BRAIN ROT · 逃离烂梗海啸</div>
+    <p class="start-desc">
+      一条笔直的长跑道，每隔几十秒就有一堵彩色海啸从远处扑来。<br>
+      冲出去捡走网络烂梗角色，赶在浪到之前跑回基地存钱，升级速度跑得更远。
+    </p>
+
+    <div class="start-grid">
+      <div class="sg"><b>🏃</b><div><strong>冲出去收集 Collect</strong>沿跑道捡起 Brainrot，越远越稀有</div></div>
+      <div class="sg"><b>🌊</b><div><strong>躲进沟渠 Dive</strong>听到警报就跳进沟渠，蹲下免疫海啸</div></div>
+      <div class="sg"><b>🏠</b><div><strong>回基地存入 Deposit</strong>自动存入并产生每秒被动收入</div></div>
+      <div class="sg"><b>🌀</b><div><strong>重生 Rebirth</strong>重置速度，换取永久金钱倍率</div></div>
+    </div>
+
+    <button id="playBtn">开始游戏 · PLAY</button>
+    <div class="start-foot">
+      <span id="saveInfo">存档：自动保存到本机浏览器</span>
+      <button id="resetBtn">重置存档 Reset</button>
+    </div>
+  </div>
+</div>
+<script>
+'use strict';
+/* =====================================================================
+   ESCAPE TSUNAMI · BRAIN ROT
+   ---------------------------------------------------------------------
+   单文件网页小游戏 · 纯 Canvas 2D · 无后端 · localStorage 存档
+   所有可调数值集中在下面 CONFIG / ZONES / RARITY / WAVES 中
+   ===================================================================== */
+
+/* ========================== 1. 配置区 ========================== */
+const CONFIG = {
+  // 跑道
+  track: {
+    halfWidth: 480,        // 跑道半宽（世界单位，x 从 -480 到 480）
+    maxDistance: 16000,    // 最远可跑距离（米）
+  },
+  // 基地（安全区）
+  base: {
+    spawnZ: 120,           // 出生/被冲回时的位置
+    safeZ: 250,            // z 小于此值 = 基地安全区
+    depositZ: 250,         // 进入此范围自动存入
+    wallZ: 258,            // 海啸推进到此高度被防洪墙挡住
+  },
+  // 玩家
+  player: {
+    baseSpeed: 150,        // 1 级速度（单位/秒）
+    speedPerLevel: 10,     // 每级 +10
+    accel: 11,             // 加速度手感（越大越跟手）
+    sprintMult: 1.45,      // 冲刺倍率
+    sprintDrain: 26,       // 冲刺体力消耗 / 秒
+    staminaRegen: 20,      // 体力恢复 / 秒
+    staminaMax: 100,
+  },
+  // 速度升级
+  speed: { maxLevel: 40, cost: 45, growth: 1.58 },
+  // 携带量（1 → 7）
+  carry: { start: 1, max: 7, cost: 250, growth: 2.6 },
+  // 基地槽位（3 → 12）
+  slots: { start: 3, max: 12, cost: 400, growth: 2.45 },
+  // 重生
+  rebirth: { reqSpeed: 10, max: 20, bonus: 0.35 },
+  // 海啸
+  waves: {
+    minInterval: 30,       // 休整期最短（秒）
+    maxInterval: 90,       // 休整期最长（秒）
+    warning: 8,            // 预警时间（秒）
+    lead: 1350,            // 生成在玩家前方多远
+    intervalShrinkPerZone: 0.05, // 每深入一个区域，间隔缩短 5%
+    speeds: { blue: 110, green: 185, red: 305, purple: 475 },
+  },
+  // 收藏品刷新
+  spawn: {
+    interval: 0.8,         // 刷新间隔（秒）
+    max: 22,               // 场上同时存在上限
+    life: 42,              // 存活时间（秒）
+    radius: 46,            // 拾取半径
+    minZ: 380,             // 最近刷新距离
+  },
+  // 经济
+  economy: {
+    depositSeconds: 6,     // 存入时一次性奖励 = 产值 × 6 秒
+    itemUpgradeMax: 10,    // 单件收藏品最高等级
+    itemUpgradeCost: 22,   // 升级基础价 = 产值 × 22
+    itemUpgradeGrowth: 1.5,
+    itemLevelBonus: 0.3,   // 每级 +30% 产值
+  },
+  save: { key: 'escape_tsunami_brainrot_v1', autoInterval: 6 },
+};
+
+/* ========================== 2. 稀有度 ========================== */
+const RARITY_ORDER = ['common','uncommon','rare','epic','legendary','mythical','cosmic','celestial','secret'];
+
+const RARITY = {
+  common:    { cn:'普通',   en:'Common',    color:'#a8b3c7', tier:0 },
+  uncommon:  { cn:'非普通', en:'Uncommon',  color:'#4ade80', tier:1 },
+  rare:      { cn:'稀有',   en:'Rare',      color:'#38bdf8', tier:2 },
+  epic:      { cn:'史诗',   en:'Epic',      color:'#a78bfa', tier:3 },
+  legendary: { cn:'传说',   en:'Legendary', color:'#fbbf24', tier:4 },
+  mythical:  { cn:'神话',   en:'Mythical',  color:'#fb7185', tier:5 },
+  cosmic:    { cn:'宇宙',   en:'Cosmic',    color:'#22d3ee', tier:6 },
+  celestial: { cn:'天界',   en:'Celestial', color:'#f9a8d4', tier:7 },
+  secret:    { cn:'秘密/无限', en:'Secret / Infinity', color:'#facc15', tier:8 },
+};
+
+/* ========================== 3. 区域 ========================== */
+const ZONES = [
+  { cn:'烂梗郊区', en:'Meme Suburbs', from:0,     to:900,
+    ground:['#7cc95a','#63ad46'], track:['#ecdfc1','#d9c9a3'], accent:'#a8b3c7',
+    deco:['🌳','🌼','🏠','🌲','🪧'], dark:false, minSpeed:1 },
+  { cn:'非普通商业街', en:'Uncommon Strip', from:900,  to:1800,
+    ground:['#f2a65a','#dd8a45'], track:['#f8e6c8','#ecd0a9'], accent:'#4ade80',
+    deco:['🏪','🌴','🛵','🧋','🏬'], dark:false, minSpeed:3 },
+  { cn:'稀有珊瑚滩', en:'Rare Reef', from:1800, to:2900,
+    ground:['#5fc4cf','#42a5b3'], track:['#e2f6f7','#c9e8ea'], accent:'#38bdf8',
+    deco:['🐚','🐠','🌊','⛱️','🦀'], dark:false, minSpeed:6 },
+  { cn:'史诗霓虹夜市', en:'Epic Night Market', from:2900, to:4300,
+    ground:['#5b3f9e','#452f7d'], track:['#312857','#241d45'], accent:'#a78bfa',
+    deco:['🏮','🎡','🌃','🎆','🏙️'], dark:true, minSpeed:9 },
+  { cn:'传说黄金沙丘', en:'Legendary Dunes', from:4300, to:5900,
+    ground:['#e0b357','#c99a3e'], track:['#f7e3b4','#e6cc8b'], accent:'#fbbf24',
+    deco:['🌴','🐫','🏺','🌵','⛺'], dark:false, minSpeed:12 },
+  { cn:'神话熔岩裂谷', en:'Mythical Rift', from:5900, to:7700,
+    ground:['#9e3535','#7d2727'], track:['#482a2e','#332023'], accent:'#fb7185',
+    deco:['🌋','🔥','🪨','💀','⛰️'], dark:true, minSpeed:15 },
+  { cn:'宇宙星尘轨道', en:'Cosmic Orbit', from:7700, to:9900,
+    ground:['#272458','#191740'], track:['#3d3878','#2c2857'], accent:'#22d3ee',
+    deco:['⭐','🪐','🛸','🌠','☄️'], dark:true, minSpeed:18 },
+  { cn:'天界云端圣所', en:'Celestial Sanctum', from:9900, to:12500,
+    ground:['#f2b8d8','#e49ac6'], track:['#fff3f9','#f7dceb'], accent:'#f9a8d4',
+    deco:['☁️','🕊️','🌈','✨','🎠'], dark:false, minSpeed:22 },
+  { cn:'秘密烂梗深渊', en:'Secret Abyss', from:12500, to:16000,
+    ground:['#150c33','#0a051d'], track:['#2a1e55','#191134'], accent:'#facc15',
+    deco:['🌀','👁️','🕳️','🔮','💫'], dark:true, minSpeed:26 },
+];
+
+/* ========================== 4. 收藏品 ========================== */
+const BRAINROTS = [
+  // Common
+  { id:'skibidi',   name:'Skibidi Toilet',       cn:'马桶人',       emoji:'🚽', rarity:'common', value:1.5 },
+  { id:'pipikiwi',  name:'Pipi Kiwi',            cn:'奇异果屁屁',   emoji:'🥝', rarity:'common', value:1.8 },
+  { id:'banao',     name:'Banao Bandit',         cn:'香蕉强盗',     emoji:'🍌', rarity:'common', value:1.6 },
+  { id:'quack',     name:'Quack Attack',         cn:'鸭鸭突击',     emoji:'🦆', rarity:'common', value:1.4 },
+  { id:'sock',      name:'Sock Goblin',          cn:'袜子地精',     emoji:'🧦', rarity:'common', value:1.2 },
+  { id:'monkeybiz', name:'Monkey Biz',           cn:'猴子生意',     emoji:'🐒', rarity:'common', value:1.9 },
+
+  // Uncommon
+  { id:'cappuccino',name:'Cappuccino Assassino', cn:'卡布奇诺刺客', emoji:'☕', rarity:'uncommon', value:4.5 },
+  { id:'bombardiro',name:'Bombardiro Crocodilo', cn:'轰炸鳄鱼',     emoji:'🐊', rarity:'uncommon', value:5.4 },
+  { id:'tralalero', name:'Tralalero Tralala',    cn:'鲨鱼拖鞋',     emoji:'🦈', rarity:'uncommon', value:4.8 },
+  { id:'spaghetti', name:'Spaghetti Scammer',    cn:'意面骗子',     emoji:'🍝', rarity:'uncommon', value:4.2 },
+  { id:'froggo',    name:'Froggo Fiasco',        cn:'青蛙闹剧',     emoji:'🐸', rarity:'uncommon', value:5.8 },
+
+  // Rare
+  { id:'lirili',    name:'Lirili Larila',        cn:'莉莉莉·拉莉拉', emoji:'🕊️', rarity:'rare', value:12 },
+  { id:'gorillo',   name:'Gorillo Gorgonzola',   cn:'大猩猩芝士',   emoji:'🦍', rarity:'rare', value:14 },
+  { id:'bombombini',name:'Bombombini Gusini',    cn:'炸弹鹅',       emoji:'🐦', rarity:'rare', value:13 },
+  { id:'cacto',     name:'Cacto Hipopotamo',     cn:'河马仙人掌',   emoji:'🌵', rarity:'rare', value:11 },
+  { id:'pinguino',  name:'Pinguino Piccante',    cn:'辣味企鹅',     emoji:'🐧', rarity:'rare', value:15 },
+
+  // Epic
+  { id:'trictrac',  name:'Tric Trac Baraboom',   cn:'三轮车炸裂',   emoji:'🛞', rarity:'epic', value:46 },
+  { id:'brrbrr',    name:'Brr Brr Patapim',      cn:'汪汪靴子',     emoji:'🐕', rarity:'epic', value:52 },
+  { id:'shrimpzilla',name:'Shrimpzilla',         cn:'虾斯拉',       emoji:'🍤', rarity:'epic', value:40 },
+  { id:'dinodough', name:'Dino Doughnut',        cn:'恐龙甜甜圈',   emoji:'🦖', rarity:'epic', value:58 },
+  { id:'elefante',  name:'Elefante Espresso',    cn:'大象浓缩',     emoji:'🐘', rarity:'epic', value:62 },
+
+  // Legendary
+  { id:'sneaker',   name:'Sneaker Sorcerer',     cn:'球鞋法师',     emoji:'👟', rarity:'legendary', value:180 },
+  { id:'unicornio', name:'Unicornio Uruguaio',   cn:'乌拉圭独角兽', emoji:'🦄', rarity:'legendary', value:210 },
+  { id:'octo',      name:'Octopus Overlord',     cn:'章鱼霸主',     emoji:'🐙', rarity:'legendary', value:165 },
+  { id:'icebizzy',  name:'Ice Ice Bizzy',        cn:'冰块忙忙',     emoji:'🧊', rarity:'legendary', value:235 },
+
+  // Mythical
+  { id:'dragon',    name:'Dragón de Chocolate',  cn:'巧克力龙',     emoji:'🐉', rarity:'mythical', value:720 },
+  { id:'kingkappa', name:'King Kappuccino',      cn:'卡布奇诺之王', emoji:'👑', rarity:'mythical', value:860 },
+  { id:'tornado',   name:'Tornado Toilet',       cn:'龙卷风马桶',   emoji:'🌪️', rarity:'mythical', value:640 },
+  { id:'alien',     name:'Alien Amogus',         cn:'外星船员',     emoji:'👽', rarity:'mythical', value:900 },
+
+  // Cosmic
+  { id:'galaxy',    name:'Galaxy Gobbler',       cn:'银河吞吞',     emoji:'🌌', rarity:'cosmic', value:2200 },
+  { id:'saturn',    name:'Saturn Spaghetti',     cn:'土星意面',     emoji:'🪐', rarity:'cosmic', value:2750 },
+  { id:'ufo',       name:'UFO Cappuccino',       cn:'飞碟咖啡',     emoji:'🛸', rarity:'cosmic', value:1900 },
+  { id:'meteor',    name:'Meteor Monkey',        cn:'流星猴子',     emoji:'☄️', rarity:'cosmic', value:3100 },
+
+  // Celestial
+  { id:'angel',     name:'Angelic Assassino',    cn:'天使刺客',     emoji:'😇', rarity:'celestial', value:9000 },
+  { id:'starski',   name:'Star Skibidi',         cn:'星星马桶',     emoji:'🌟', rarity:'celestial', value:12000 },
+  { id:'celestcroco',name:'Celestial Crocodilo', cn:'天界鳄鱼',     emoji:'🔭', rarity:'celestial', value:7600 },
+
+  // Secret / Infinity
+  { id:'infinito',  name:'Infinito Skibidus',    cn:'无限马桶',     emoji:'🧿', rarity:'secret', value:40000 },
+  { id:'rainbow',   name:'Rainbow Rizzler',      cn:'彩虹魅力王',   emoji:'🌈', rarity:'secret', value:55000 },
+  { id:'nulltoilet',name:'Null Toilet',          cn:'虚空马桶',     emoji:'🕳️', rarity:'secret', value:70000 },
+];
+
+const TYPE_MAP = {};
+for (const b of BRAINROTS) { b.tier = RARITY[b.rarity].tier; TYPE_MAP[b.id] = b; }
+
+/* ========================== 5. 海啸定义 ========================== */
+const WAVE_DEF = {
+  blue:   { key:'blue',   cn:'蓝色 · 超级慢', en:'Blue · Super Slow', color:'#38bdf8', deep:'#075985', speed:110, danger:'低 Low' },
+  green:  { key:'green',  cn:'绿色 · 中速',   en:'Green · Medium',    color:'#4ade80', deep:'#14532d', speed:185, danger:'中 Mid' },
+  red:    { key:'red',    cn:'红色 · 快速',   en:'Red · Fast',        color:'#f87171', deep:'#7f1d1d', speed:305, danger:'高 High' },
+  purple: { key:'purple', cn:'紫色 · 极限',   en:'Purple · Extreme',  color:'#c084fc', deep:'#4c1d95', speed:475, danger:'致命 Deadly' },
+};
+
+/* ========================== 6. 工具函数 ========================== */
+const clamp = (v,a,b)=> v<a?a:(v>b?b:v);
+const lerp = (a,b,t)=> a+(b-a)*t;
+const rand = (a=1,b=0)=> b+Math.random()*(a-b);
+const randInt = (a,b)=> Math.floor(a+Math.random()*(b-a+1));
+const pick = arr => arr[Math.floor(Math.random()*arr.length)];
+
+function fmt(n){
+  n = Number(n)||0;
+  const abs = Math.abs(n);
+  if (abs >= 1e12) return (n/1e12).toFixed(2)+'T';
+  if (abs >= 1e9)  return (n/1e9).toFixed(2)+'B';
+  if (abs >= 1e6)  return (n/1e6).toFixed(2)+'M';
+  if (abs >= 1e4)  return (n/1e3).toFixed(1)+'K';
+  if (abs >= 1e3)  return (n/1e3).toFixed(2)+'K';
+  if (abs >= 100)  return Math.round(n).toString();
+  return (Math.round(n*10)/10).toFixed(abs<10?1:0);
+}
+const money = n => '$' + fmt(n);
+
+function hexA(hex, a){
+  const h = hex.replace('#','');
+  const v = h.length===3 ? h.split('').map(c=>c+c).join('') : h;
+  const n = parseInt(v,16);
+  return `rgba(${(n>>16)&255},${(n>>8)&255},${n&255},${a})`;
+}
+function shade(hex, amt){
+  const h = hex.replace('#','');
+  const n = parseInt(h,16);
+  const r = clamp(((n>>16)&255)+amt,0,255);
+  const g = clamp(((n>>8)&255)+amt,0,255);
+  const b = clamp((n&255)+amt,0,255);
+  return `rgb(${r},${g},${b})`;
+}
+function hash2(i,j){
+  const s = Math.sin(i*127.1 + j*311.7) * 43758.5453123;
+  return s - Math.floor(s);
+}
+
+function zoneIndexAt(z){
+  for (let i=ZONES.length-1;i>=0;i--) if (z >= ZONES[i].from) return i;
+  return 0;
+}
+const zoneAt = z => ZONES[zoneIndexAt(z)];
+
+/* 从区域稀有度权重里抽一个稀有度 */
+function pickRarity(tier){
+  const weights = RARITY_ORDER.map((r,i)=>{
+    const d = i - tier;
+    if (d === 0) return 1;
+    if (d === -1) return 0.45;
+    if (d === -2) return 0.12;
+    if (d === 1) return 0.16;
+    return 0;
+  });
+  const total = weights.reduce((a,b)=>a+b,0);
+  let r = Math.random()*total;
+  for (let i=0;i<weights.length;i++){ r -= weights[i]; if (r<=0) return RARITY_ORDER[i]; }
+  return RARITY_ORDER[tier];
+}
+function pickBrainrot(tier){
+  const rar = pickRarity(tier);
+  const pool = BRAINROTS.filter(b=>b.rarity===rar);
+  return pool.length ? pick(pool) : BRAINROTS[0];
+}
+
+/* 沟渠（安全区）：每 300 米一条，左右中交替 */
+const TRENCH = { start: 400, space: 300, depth: 80 };
+
+function trenchForIndex(i){
+  const cz = TRENCH.start + i*TRENCH.space;
+  const mode = ((i % 3) + 3) % 3;
+  let x0, x1;
+  if (mode === 0)      { x0 = -175; x1 = 175; }   // 中间
+  else if (mode === 1) { x0 = -470; x1 = -150; }  // 左侧
+  else                 { x0 = 150;  x1 = 470; }   // 右侧
+  return { i, cz, z0: cz-TRENCH.depth/2, z1: cz+TRENCH.depth/2, x0, x1, mode };
+}
+function trenchAtPoint(x,z){
+  if (z < TRENCH.start - TRENCH.depth) return null;
+  const i = Math.floor((z - TRENCH.start + TRENCH.depth/2) / TRENCH.space);
+  const t = trenchForIndex(i);
+  if (z >= t.z0 && z <= t.z1 && x >= t.x0 && x <= t.x1) return t;
+  return null;
+}
+function nearestTrench(z){
+  const base = Math.round((z - TRENCH.start) / TRENCH.space);
+  let best = null, bd = Infinity;
+  for (let d=-4; d<=4; d++){
+    const t = trenchForIndex(base+d);
+    if (t.cz < TRENCH.start) continue;
+    const dist = Math.abs(t.cz - z);
+    if (dist < bd){ bd = dist; best = t; }
+  }
+  return best;
+}
+
+/* ========================== 7. 价格计算 ========================== */
+const speedCost = lv => Math.ceil(CONFIG.speed.cost * Math.pow(CONFIG.speed.growth, lv-1));
+const carryCost = lv => Math.ceil(CONFIG.carry.cost * Math.pow(CONFIG.carry.growth, lv-1));
+const slotsCost = lv => Math.ceil(CONFIG.slots.cost * Math.pow(CONFIG.slots.growth, lv-1));
+const itemUpCost = (type,lvl) => Math.ceil(type.value * CONFIG.economy.itemUpgradeCost * Math.pow(CONFIG.economy.itemUpgradeGrowth, lvl));
+
+/* ========================== 8. 存档 ========================== */
+function readSave(){
+  try{
+    const raw = localStorage.getItem(CONFIG.save.key);
+    if (!raw) return null;
+    const data = JSON.parse(raw);
+    if (!data || typeof data !== 'object') return null;
+    return data;
+  }catch(e){ return null; }
+}
+function writeSave(data){
+  try{ localStorage.setItem(CONFIG.save.key, JSON.stringify(data)); return true; }
+  catch(e){ return false; }
+}
+function clearSave(){
+  try{ localStorage.removeItem(CONFIG.save.key); }catch(e){}
+}
+
+/* ========================== 9. 音效 ========================== */
+const Sfx = {
+  ctx:null, master:null, muted:false, noise:null, rumble:null,
+  init(){
+    if (this.ctx) return;
+    const AC = window.AudioContext || window.webkitAudioContext;
+    if (!AC) return;
+    try{
+      this.ctx = new AC();
+      this.master = this.ctx.createGain();
+      this.master.gain.value = this.muted ? 0 : 0.45;
+      this.master.connect(this.ctx.destination);
+    }catch(e){ this.ctx = null; }
+  },
+  resume(){ if (this.ctx && this.ctx.state === 'suspended') this.ctx.resume().catch(()=>{}); },
+  setMuted(m){
+    this.muted = m;
+    if (this.master) this.master.gain.value = m ? 0 : 0.45;
+    if (m) this.stopRumble();
+  },
+  tone(freq, dur, type='sine', vol=0.2, slide=null, delay=0){
+    if (!this.ctx || this.muted) return;
+    try{
+      const t0 = this.ctx.currentTime + delay;
+      const o = this.ctx.createOscillator();
+      const g = this.ctx.createGain();
+      o.type = type;
+      o.frequency.setValueAtTime(freq, t0);
+      if (slide) o.frequency.exponentialRampToValueAtTime(Math.max(20, slide), t0 + dur);
+      g.gain.setValueAtTime(0.0001, t0);
+      g.gain.linearRampToValueAtTime(vol, t0 + 0.012);
+      g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+      o.connect(g); g.connect(this.master);
+      o.start(t0); o.stop(t0 + dur + 0.06);
+    }catch(e){}
+  },
+  _noiseBuf(){
+    if (!this.ctx) return null;
+    if (this.noise) return this.noise;
+    const len = Math.floor(this.ctx.sampleRate * 2);
+    const buf = this.ctx.createBuffer(1, len, this.ctx.sampleRate);
+    const d = buf.getChannelData(0);
+    for (let i=0;i<len;i++) d[i] = Math.random()*2-1;
+    this.noise = buf;
+    return buf;
+  },
+  noiseBurst(dur=0.4, vol=0.2, cutoff=900){
+    if (!this.ctx || this.muted) return;
+    try{
+      const src = this.ctx.createBufferSource();
+      src.buffer = this._noiseBuf();
+      const f = this.ctx.createBiquadFilter(); f.type='lowpass'; f.frequency.value=cutoff;
+      const g = this.ctx.createGain();
+      const t0 = this.ctx.currentTime;
+      g.gain.setValueAtTime(vol, t0);
+      g.gain.exponentialRampToValueAtTime(0.0001, t0+dur);
+      src.connect(f); f.connect(g); g.connect(this.master);
+      src.start(t0); src.stop(t0+dur+0.05);
+    }catch(e){}
+  },
+  pickup(){ this.tone(760,.08,'triangle',.13); this.tone(1140,.1,'triangle',.1,null,.05); },
+  coin(){ [660,880,1320].forEach((f,i)=>this.tone(f,.14,'sine',.14,null,i*.06)); },
+  upgrade(){ [523,659,784,1047].forEach((f,i)=>this.tone(f,.15,'triangle',.13,null,i*.055)); },
+  discover(){ [880,1108,1318,1760].forEach((f,i)=>this.tone(f,.16,'sine',.1,null,i*.06)); },
+  hit(){ this.tone(130,.5,'sawtooth',.22,42); this.noiseBurst(.55,.22,520); },
+  alarm(){ this.tone(920,.16,'square',.09); this.tone(680,.18,'square',.09,null,.2); },
+  safe(){ this.tone(520,.12,'sine',.11); this.tone(780,.2,'sine',.11,null,.1); },
+  crush(){ this.noiseBurst(1.0,.28,700); this.tone(90,1.0,'sine',.18,34); },
+  rebirth(){ [392,523,659,784,1047,1319].forEach((f,i)=>this.tone(f,.3,'sine',.13,null,i*.09)); },
+  startRumble(){
+    if (!this.ctx || this.muted || this.rumble) return;
+    try{
+      const src = this.ctx.createBufferSource();
+      src.buffer = this._noiseBuf(); src.loop = true;
+      const f = this.ctx.createBiquadFilter(); f.type='lowpass'; f.frequency.value=380;
+      const g = this.ctx.createGain();
+      g.gain.setValueAtTime(0.0001, this.ctx.currentTime);
+      g.gain.linearRampToValueAtTime(0.16, this.ctx.currentTime + 0.7);
+      src.connect(f); f.connect(g); g.connect(this.master);
+      src.start();
+      this.rumble = { src, g };
+    }catch(e){}
+  },
+  stopRumble(){
+    if (!this.rumble) return;
+    try{
+      const t = this.ctx.currentTime;
+      this.rumble.g.gain.cancelScheduledValues(t);
+      this.rumble.g.gain.setValueAtTime(this.rumble.g.gain.value, t);
+      this.rumble.g.gain.linearRampToValueAtTime(0.0001, t+0.4);
+      this.rumble.src.stop(t+0.5);
+    }catch(e){}
+    this.rumble = null;
+  },
+};
+
+/* ========================== 10. 游戏核心 ========================== */
+class Game {
+  constructor(saveData){
+    this.time = 0;
+    this.paused = true;
+    this.cash = 0;
+    this.speedLv = 1;
+    this.carryLv = 1;
+    this.slotsLv = 1;
+    this.rebirths = 0;
+    this.owned = [];
+    this.index = {};
+    this.carry = [];
+    this.field = [];
+    this.parts = [];
+    this.stats = { earned:0, deposited:0, deaths:0, best:0, waves:0, picked:0, playTime:0 };
+    this.muted = false;
+    this.uid = 1;
+    this.spawnT = 0.6;
+    this.saveT = 0;
+    this.alarmT = 0;
+    this.lastFull = 0;
+    this.zoneIdx = 0;
+    this.shake = 0;
+    this.flash = 0;
+    this.safeFlash = 0;
+    this.depositFlash = 0;
+    this.sprinting = false;
+    this.divedThisWave = false;
+
+    this.player = {
+      x:0, z:CONFIG.base.spawnZ, vx:0, vz:0,
+      stamina:CONFIG.player.staminaMax, anim:0, jump:0, jumpV:0,
+      inTrench:false, dir:0,
+    };
+    this.wave = { phase:'rest', t:25, maxT:25, color:null, z:0, speed:0, startZ:0 };
+    this.keys = {};
+    this.joy = { x:0, y:0 };
+
+    if (saveData) this.applySave(saveData);
+    this.recalc();
+    this.player.z = CONFIG.base.spawnZ;
+    this.zoneIdx = zoneIndexAt(this.player.z);
+    this.resetWave(16);
+  }
+
+  /* ---------- 派生数值 ---------- */
+  get speedVal(){ return CONFIG.player.baseSpeed + (this.speedLv-1)*CONFIG.player.speedPerLevel; }
+  get carryMax(){ return Math.min(CONFIG.carry.max, CONFIG.carry.start + this.carryLv - 1); }
+  get slotCount(){ return Math.min(CONFIG.slots.max, CONFIG.slots.start + this.slotsLv - 1); }
+  get multiplier(){ return 1 + this.rebirths * CONFIG.rebirth.bonus; }
+  get income(){ return this._income || 0; }
+  get activeCount(){ return this._activeCount || 0; }
+
+  itemValue(o){
+    const t = TYPE_MAP[o.id];
+    if (!t) return 0;
+    return t.value * (1 + (o.lvl||0) * CONFIG.economy.itemLevelBonus);
+  }
+
+  recalc(){
+    const vals = this.owned.map(o=>this.itemValue(o)).sort((a,b)=>b-a);
+    const active = vals.slice(0, this.slotCount);
+    this._income = active.reduce((a,b)=>a+b,0) * this.multiplier;
+    this._activeCount = Math.min(vals.length, this.slotCount);
+  }
+
+  /* ---------- 存档 ---------- */
+  applySave(s){
+    const num = (v,d)=>{ v = Number(v); return Number.isFinite(v) ? v : d; };
+    this.cash = Math.max(0, num(s.cash, 0));
+    this.speedLv = clamp(Math.round(num(s.speedLv, 1)), 1, CONFIG.speed.maxLevel);
+    this.carryLv = clamp(Math.round(num(s.carryLv, 1)), 1, CONFIG.carry.max);
+    this.slotsLv = clamp(Math.round(num(s.slotsLv, 1)), 1, CONFIG.slots.max - CONFIG.slots.start + 1);
+    this.rebirths = clamp(Math.round(num(s.rebirths, 0)), 0, CONFIG.rebirth.max);
+    this.muted = !!s.muted;
+    this.owned = Array.isArray(s.owned)
+      ? s.owned.filter(o=>o && TYPE_MAP[o.id]).slice(0, 600).map(o=>({
+          uid: this.uid++,
+          id: o.id,
+          lvl: clamp(Math.round(num(o.lvl,0)), 0, CONFIG.economy.itemUpgradeMax),
+        }))
+      : [];
+    this.index = (s.index && typeof s.index === 'object') ? s.index : {};
+    if (s.stats && typeof s.stats === 'object') Object.assign(this.stats, s.stats);
+    this.recalc();
+  }
+
+  serialize(){
+    return {
+      v: 1,
+      cash: this.cash,
+      speedLv: this.speedLv,
+      carryLv: this.carryLv,
+      slotsLv: this.slotsLv,
+      rebirths: this.rebirths,
+      muted: this.muted,
+      owned: this.owned.map(o=>({ id:o.id, lvl:o.lvl })),
+      index: this.index,
+      stats: this.stats,
+      savedAt: Date.now(),
+    };
+  }
+
+  save(){ return writeSave(this.serialize()); }
+
+  /* ---------- 操作 ---------- */
+  jump(){
+    const p = this.player;
+    if (p.jump <= 0 && p.jumpV === 0){ p.jumpV = 330; }
+  }
+
+  isInTrench(){ return trenchAtPoint(this.player.x, this.player.z); }
+
+  deposit(){
+    if (!this.carry.length) return;
+    const n = this.carry.length;
+    let gain = 0;
+    for (const c of this.carry){
+      const t = TYPE_MAP[c.id];
+      if (!t) continue;
+      this.owned.push({ uid:this.uid++, id:c.id, lvl:0 });
+      this.index[c.id] = (this.index[c.id]||0) + 1;
+      gain += t.value * CONFIG.economy.depositSeconds * this.multiplier;
+    }
+    this.carry = [];
+    this.cash += gain;
+    this.stats.earned += gain;
+    this.stats.deposited += n;
+    this.depositFlash = 1;
+    this.recalc();
+    Sfx.coin();
+    this.emitCoins();
+    toast(`存入 ${n} 个 Brainrot · +${money(gain)}`, '#ffd166');
+    this.save();
+  }
+
+  hitByWave(){
+    const lost = this.carry.length;
+    this.carry = [];
+    const p = this.player;
+    p.x = 0;
+    p.z = CONFIG.base.spawnZ;
+    p.vx = 0; p.vz = 0;
+    p.inTrench = false;
+    this.stats.deaths++;
+    this.shake = 26;
+    this.flash = 1;
+    this.safeFlash = 0;
+    Sfx.hit();
+    toast(lost ? `被海啸冲回基地！丢失 ${lost} 个 Brainrot` : '被海啸冲回基地！', '#fb7185');
+    this.save();
+  }
+
+  buy(kind){
+    let cost = 0, msg = '';
+    if (kind === 'speed'){
+      if (this.speedLv >= CONFIG.speed.maxLevel) return { ok:false, msg:'速度已满级' };
+      cost = speedCost(this.speedLv);
+      if (this.cash < cost) return { ok:false, msg:'金钱不足' };
+      this.cash -= cost; this.speedLv++;
+      msg = `速度提升到 Lv.${this.speedLv}（${this.speedVal}/s）`;
+    } else if (kind === 'carry'){
+      if (this.carryLv >= CONFIG.carry.max) return { ok:false, msg:'携带量已满级' };
+      cost = carryCost(this.carryLv);
+      if (this.cash < cost) return { ok:false, msg:'金钱不足' };
+      this.cash -= cost; this.carryLv++;
+      msg = `携带量提升到 ${this.carryMax} 个`;
+    } else if (kind === 'slots'){
+      const maxLv = CONFIG.slots.max - CONFIG.slots.start + 1;
+      if (this.slotsLv >= maxLv) return { ok:false, msg:'槽位已满级' };
+      cost = slotsCost(this.slotsLv);
+      if (this.cash < cost) return { ok:false, msg:'金钱不足' };
+      this.cash -= cost; this.slotsLv++;
+      msg = `基地槽位提升到 ${this.slotCount} 个`;
+    } else {
+      return { ok:false, msg:'未知升级' };
+    }
+    this.recalc();
+    Sfx.upgrade();
+    toast(msg, '#5ee6a8');
+    this.save();
+    return { ok:true, msg, cost };
+  }
+
+  upgradeItem(uid){
+    const o = this.owned.find(x=>x.uid===uid);
+    if (!o) return false;
+    const t = TYPE_MAP[o.id];
+    if (!t) return false;
+    if (o.lvl >= CONFIG.economy.itemUpgradeMax) return false;
+    const cost = itemUpCost(t, o.lvl);
+    if (this.cash < cost) return false;
+    this.cash -= cost;
+    o.lvl++;
+    this.recalc();
+    Sfx.upgrade();
+    this.save();
+    return true;
+  }
+
+  rebirth(){
+    if (this.rebirths >= CONFIG.rebirth.max) return { ok:false, msg:'已达最高重生等级' };
+    if (this.speedLv < CONFIG.rebirth.reqSpeed) return { ok:false, msg:`需要速度 Lv.${CONFIG.rebirth.reqSpeed}` };
+    this.rebirths++;
+    this.speedLv = 1;
+    this.cash = 0;
+    this.player.z = CONFIG.base.spawnZ;
+    this.player.x = 0;
+    this.player.vx = 0; this.player.vz = 0;
+    this.recalc();
+    this.resetWave(18);
+    Sfx.rebirth();
+    toast(`重生！金钱倍率 x${this.multiplier.toFixed(2)}`, '#fbbf24');
+    this.save();
+    return { ok:true };
+  }
+
+  /* ---------- 海啸 ---------- */
+  resetWave(t){
+    const tier = zoneIndexAt(this.player.z);
+    const shrink = 1 - tier * CONFIG.waves.intervalShrinkPerZone;
+    const baseT = CONFIG.waves.minInterval + Math.random()*(CONFIG.waves.maxInterval-CONFIG.waves.minInterval);
+    const total = t !== undefined ? t : Math.max(16, baseT * shrink);
+    this.wave.phase = 'rest';
+    this.wave.t = total;
+    this.wave.maxT = total;
+    this.wave.color = null;
+    this.wave.z = 0;
+    this.wave.speed = 0;
+    this.alarmT = 0;
+    this.divedThisWave = false;
+    Sfx.stopRumble();
+  }
+
+  pickWaveColor(){
+    const tier = clamp(zoneIndexAt(this.player.z), 0, 8);
+    const table = [
+      [0.46,0.34,0.15,0.05],
+      [0.36,0.35,0.20,0.09],
+      [0.29,0.34,0.25,0.12],
+      [0.23,0.31,0.29,0.17],
+      [0.18,0.27,0.32,0.23],
+      [0.14,0.23,0.33,0.30],
+      [0.10,0.18,0.32,0.40],
+      [0.07,0.14,0.29,0.50],
+      [0.05,0.10,0.25,0.60],
+    ];
+    const w = table[tier];
+    const keys = ['blue','green','red','purple'];
+    let r = Math.random();
+    for (let i=0;i<4;i++){ r -= w[i]; if (r<=0) return keys[i]; }
+    return 'blue';
+  }
+
+  beginWarning(){
+    const color = this.pickWaveColor();
+    this.wave.color = color;
+    this.wave.phase = 'warning';
+    this.wave.t = CONFIG.waves.warning;
+    this.wave.maxT = CONFIG.waves.warning;
+    this.alarmT = 0;
+    Sfx.alarm();
+    const def = WAVE_DEF[color];
+    toast(`警报！${def.cn} 海啸来袭`, def.color);
+  }
+
+  startWave(){
+    const w = this.wave;
+    w.phase = 'active';
+    w.z = Math.max(1200, this.player.z + CONFIG.waves.lead);
+    w.startZ = w.z;
+    w.speed = CONFIG.waves.speeds[w.color] || 200;
+    this.divedThisWave = false;
+    this.stats.waves++;
+    this.shake = Math.max(this.shake, 7);
+    Sfx.crush();
+    Sfx.startRumble();
+  }
+
+  updateWave(dt){
+    const w = this.wave;
+    const p = this.player;
+
+    if (w.phase === 'rest'){
+      w.t -= dt;
+      if (w.t <= 0) this.beginWarning();
+      return;
+    }
+    if (w.phase === 'warning'){
+      w.t -= dt;
+      this.alarmT -= dt;
+      if (this.alarmT <= 0){ this.alarmT = 1.8; Sfx.alarm(); }
+      if (w.t <= 0) this.startWave();
+      return;
+    }
+    if (w.phase === 'active'){
+      const prev = w.z;
+      w.z -= w.speed * dt;
+
+      // 浪锋越过玩家：判断是否在沟渠 / 基地
+      if (prev > p.z && w.z <= p.z && p.z > CONFIG.base.safeZ){
+        if (this.isInTrench()){
+          this.divedThisWave = true;
+          this.safeFlash = 1;
+          Sfx.safe();
+          this.emitSplash(p.x, p.z, WAVE_DEF[w.color].color, 24);
+          toast('躲过一劫！Safe!', '#4ade80');
+        } else {
+          this.hitByWave();
+        }
+      }
+
+      // 玩家跑到了浪锋前面（水里）→ 立刻冲回基地
+      // 已经成功潜水过这一波 → 本波剩余时间内允许走出沟渠（满身是水但活着）
+      if (!this.divedThisWave && p.z > CONFIG.base.safeZ && p.z > w.z + 8 && !this.isInTrench()){
+        this.hitByWave();
+      }
+
+      if (w.z <= CONFIG.base.wallZ){
+        w.z = CONFIG.base.wallZ;
+        w.phase = 'dissipate';
+        w.t = 1.3;
+        this.shake = 22;
+        Sfx.crush();
+        Sfx.stopRumble();
+        this.emitSplash(0, CONFIG.base.wallZ, WAVE_DEF[w.color].color, 60);
+      }
+      return;
+    }
+    if (w.phase === 'dissipate'){
+      w.t -= dt;
+      if (w.t <= 0) this.resetWave();
+    }
+  }
+
+  /* ---------- 收藏品刷新 ---------- */
+  spawnItem(){
+    const p = this.player;
+    let z = p.z + 280 + Math.random()*1150;
+    z = Math.min(z, CONFIG.track.maxDistance);
+    if (z < CONFIG.spawn.minZ) z = CONFIG.spawn.minZ + Math.random()*400;
+    if (this.wave.phase === 'active'){
+      z = Math.min(z, this.wave.z - 130);
+    }
+    if (z < CONFIG.spawn.minZ) return;
+
+    const b = pickBrainrot(zoneIndexAt(z));
+    const life = CONFIG.spawn.life * (0.85 + Math.random()*0.3);
+    this.field.push({
+      id: b.id,
+      x: (Math.random()*2-1) * (CONFIG.track.halfWidth - 90),
+      z,
+      life,
+      maxLife: life,
+      bob: Math.random()*Math.PI*2,
+      pop: 0,
+    });
+  }
+
+  updateField(dt){
+    const p = this.player;
+    const cap = this.carryMax;
+    const r2 = CONFIG.spawn.radius * CONFIG.spawn.radius;
+
+    for (let i=this.field.length-1;i>=0;i--){
+      const it = this.field[i];
+      it.life -= dt;
+      it.bob += dt * 2.4;
+      it.pop = Math.min(1, it.pop + dt*4);
+      if (it.life <= 0){ this.field.splice(i,1); continue; }
+
+      const dx = it.x - p.x, dz = it.z - p.z;
+      if (dx*dx + dz*dz <= r2){
+        if (this.carry.length < cap){
+          this.pickupItem(it, i);
+        } else if (this.time - this.lastFull > 5){
+          this.lastFull = this.time;
+          toast('背包满了！回基地存入 Carry full', '#fbbf24');
+        }
+      }
+    }
+  }
+
+  pickupItem(it, idx){
+    this.field.splice(idx,1);
+    const t = TYPE_MAP[it.id];
+    this.carry.push({ id: it.id, uid: this.uid++ });
+    this.stats.picked++;
+    Sfx.pickup();
+    this.emitStars(it.x, it.z, RARITY[t.rarity].color);
+
+    if (this.index[it.id] === undefined){
+      this.index[it.id] = 0;
+      Sfx.discover();
+      toast(`新图鉴！${t.emoji} ${t.name} · ${RARITY[t.rarity].cn}`, RARITY[t.rarity].color);
+    }
+    if (this.carry.length === 1 && this.stats.deposited === 0){
+      toast('带回基地 → 自动存入并开始赚钱', '#7dd3fc');
+    } else if (this.carry.length >= this.carryMax){
+      toast('携带已满，快回基地！', '#fbbf24');
+    }
+  }
+
+  /* ---------- 粒子 ---------- */
+  addParticle(x,z,y,vx,vy,vz,life,color,size){
+    if (this.parts.length > 260) this.parts.shift();
+    this.parts.push({ x, z, y, vx, vy, vz, life, max:life, color, size });
+  }
+  emitStars(x,z,color){
+    for (let i=0;i<12;i++){
+      const a = Math.random()*Math.PI*2;
+      this.addParticle(x, z, 12, Math.cos(a)*rand(120,30), rand(220,80), Math.sin(a)*rand(120,30),
+        rand(.7,.35), color, rand(4,2));
+    }
+  }
+  emitCoins(){
+    const p = this.player;
+    for (let i=0;i<18;i++){
+      this.addParticle(p.x+rand(40,-40), p.z+rand(30,-30), rand(40,10),
+        rand(90,-90), rand(260,120), rand(60,-60), rand(1,.5), '#ffd166', rand(5,2));
+    }
+  }
+  emitSplash(x,z,color,n){
+    for (let i=0;i<n;i++){
+      this.addParticle(x+rand(200,-200), z+rand(60,-60), rand(20,4),
+        rand(180,-180), rand(320,90), rand(120,-120), rand(1.1,.5), color, rand(6,2));
+    }
+  }
+  updateParticles(dt){
+    for (let i=this.parts.length-1;i>=0;i--){
+      const p = this.parts[i];
+      p.life -= dt;
+      if (p.life <= 0){ this.parts.splice(i,1); continue; }
+      p.x += p.vx*dt; p.z += p.vz*dt;
+      p.y += p.vy*dt; p.vy -= 520*dt;
+      p.vx *= 0.98; p.vz *= 0.98;
+      if (p.y < 0){ p.y = 0; p.vy *= -0.35; }
+    }
+  }
+
+  /* ---------- 主更新 ---------- */
+  update(dt){
+    this.time += dt;
+    this.shake = Math.max(0, this.shake - dt*70);
+    this.flash = Math.max(0, this.flash - dt*2.2);
+    this.safeFlash = Math.max(0, this.safeFlash - dt*1.8);
+    this.depositFlash = Math.max(0, this.depositFlash - dt*1.8);
+    this.updateParticles(dt);
+
+    if (this.paused) return;
+
+    dt = Math.min(dt, 0.05);
+    this.stats.playTime += dt;
+
+    const p = this.player;
+    const k = this.keys;
+
+    let ix = (k.right?1:0) - (k.left?1:0) + this.joy.x;
+    let iz = (k.up?1:0) - (k.down?1:0) + this.joy.y;
+    const mag = Math.hypot(ix, iz);
+    if (mag > 1){ ix /= mag; iz /= mag; }
+    const moving = (mag > 0.08);
+
+    const inTrench = !!this.isInTrench();
+    p.inTrench = inTrench;
+
+    const wantSprint = (k.shift || k.sprintBtn) && moving && p.stamina > 1;
+    const sprinting = wantSprint && !inTrench;
+    this.sprinting = sprinting;
+    if (sprinting) p.stamina = Math.max(0, p.stamina - CONFIG.player.sprintDrain*dt);
+    else p.stamina = Math.min(CONFIG.player.staminaMax, p.stamina + CONFIG.player.staminaRegen*dt);
+
+    const speed = this.speedVal * (sprinting ? CONFIG.player.sprintMult : 1) * (inTrench ? 0.45 : 1);
+    const resp = 1 - Math.exp(-CONFIG.player.accel*dt);
+    p.vx += (ix*speed - p.vx) * resp;
+    p.vz += (iz*speed - p.vz) * resp;
+    p.x += p.vx*dt;
+    p.z += p.vz*dt;
+
+    if (p.jump > 0 || p.jumpV !== 0){
+      p.jumpV -= 2000*dt;
+      p.jump += p.jumpV*dt;
+      if (p.jump <= 0){ p.jump = 0; p.jumpV = 0; }
+    }
+
+    const lim = CONFIG.track.halfWidth - 40;
+    if (p.x < -lim){ p.x = -lim; p.vx = 0; }
+    if (p.x >  lim){ p.x =  lim; p.vx = 0; }
+    if (p.z < 20){ p.z = 20; p.vz = 0; }
+    if (p.z > CONFIG.track.maxDistance){ p.z = CONFIG.track.maxDistance; p.vz = 0; }
+
+    // 海啸当前锋面会挡住去路（不能往浪里跑）
+    if (this.wave.phase === 'active' && p.z < this.wave.z && p.z > this.wave.z - 44){
+      p.z = this.wave.z - 44;
+      p.vz = 0;
+    }
+    p.inTrench = !!this.isInTrench();
+
+    const spd = Math.hypot(p.vx, p.vz);
+    p.anim += dt * (spd*0.05 + (moving ? 2.2 : 0));
+    this.stats.best = Math.max(this.stats.best, p.z);
+
+    const zi = zoneIndexAt(p.z);
+    if (zi !== this.zoneIdx){
+      this.zoneIdx = zi;
+      const z = ZONES[zi];
+      if (this.speedLv < z.minSpeed){
+        toast(`⚠ ${z.cn} 建议速度 Lv.${z.minSpeed}（当前 Lv.${this.speedLv}）`, '#fb7185');
+      } else {
+        toast(`进入 ${z.cn} · ${z.en}`, z.accent);
+      }
+    }
+
+    if (p.z <= CONFIG.base.depositZ && this.carry.length) this.deposit();
+
+    this.updateField(dt);
+    this.spawnT -= dt;
+    if (this.spawnT <= 0){
+      this.spawnT = CONFIG.spawn.interval * (0.6 + Math.random()*0.9);
+      if (this.field.length < CONFIG.spawn.max) this.spawnItem();
+    }
+
+    this.updateWave(dt);
+
+    if (this._income > 0){
+      this.cash += this._income * dt;
+      this.stats.earned += this._income * dt;
+    }
+
+    this.saveT += dt;
+    if (this.saveT >= CONFIG.save.autoInterval){
+      this.saveT = 0;
+      this.save();
+    }
+  }
+}
+
+/* ========================== 11. 渲染 ========================== */
+let canvas = null;
+let ctx = null;
+let W = 0, H = 0, DPR = 1;
+let game = null;
+
+const View = {
+  S: 0.5,
+  // 镜头只在横向轻微跟随（12%），保证整条跑道与沟渠始终居中可见
+  sx(x){ return W/2 + (x - (game ? game.player.x : 0) * 0.12) * this.S; },
+  sy(z){ return H*0.66 - (z - (game ? game.player.z : 0)) * this.S; },
+};
+
+function resizeCanvas(){
+  DPR = Math.min(window.devicePixelRatio || 1, 2);
+  W = window.innerWidth;
+  H = window.innerHeight;
+  canvas.width = Math.floor(W * DPR);
+  canvas.height = Math.floor(H * DPR);
+  canvas.style.width = W + 'px';
+  canvas.style.height = H + 'px';
+  if (ctx) ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+}
+
+function rr(x, y, w, h, r){
+  r = Math.min(r, Math.abs(w)/2, Math.abs(h)/2);
+  ctx.beginPath();
+  ctx.moveTo(x+r, y);
+  ctx.arcTo(x+w, y, x+w, y+h, r);
+  ctx.arcTo(x+w, y+h, x, y+h, r);
+  ctx.arcTo(x, y+h, x, y, r);
+  ctx.arcTo(x, y, x+w, y, r);
+  ctx.closePath();
+}
+
+function text(str, x, y, size, color, align='center', weight=800){
+  ctx.font = `${weight} ${size}px "Nunito","PingFang SC","Microsoft YaHei",system-ui,sans-serif`;
+  ctx.textAlign = align;
+  ctx.textBaseline = 'middle';
+  ctx.fillStyle = color;
+  ctx.fillText(str, x, y);
+}
+
+function emojiStr(str, x, y, size, alpha=1){
+  ctx.save();
+  ctx.globalAlpha = alpha;
+  ctx.font = `${size}px "Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",serif`;
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.fillText(str, x, y);
+  ctx.restore();
+}
+
+/* ---------- 地面 ---------- */
+function drawGround(){
+  const g = game;
+  const zone = zoneAt(g.player.z);
+  const grd = ctx.createLinearGradient(0, 0, 0, H);
+  grd.addColorStop(0, shade(zone.ground[1], -26));
+  grd.addColorStop(0.5, zone.ground[0]);
+  grd.addColorStop(1, shade(zone.ground[1], 8));
+  ctx.fillStyle = grd;
+  ctx.fillRect(0, 0, W, H);
+
+  // 横向纹理带（营造移动感）
+  const step = 150;
+  const i0 = Math.floor((g.player.z - 600) / step);
+  const i1 = Math.ceil((g.player.z + 1600) / step);
+  for (let i=i0;i<=i1;i++){
+    const y = View.sy(i*step);
+    if (y < -80 || y > H + 80) continue;
+    ctx.fillStyle = i % 2 ? 'rgba(255,255,255,.035)' : 'rgba(0,0,0,.045)';
+    ctx.fillRect(0, y, W, 76 * View.S);
+  }
+
+  // 远处的雾
+  const haze = ctx.createLinearGradient(0, 0, 0, H*0.42);
+  haze.addColorStop(0, zone.dark ? 'rgba(0,0,0,.42)' : 'rgba(255,255,255,.34)');
+  haze.addColorStop(1, 'rgba(255,255,255,0)');
+  ctx.fillStyle = haze;
+  ctx.fillRect(0, 0, W, H*0.42);
+}
+
+/* ---------- 装饰 ---------- */
+function drawDecor(){
+  const g = game;
+  const zone = zoneAt(g.player.z);
+  const step = 240;
+  const i0 = Math.floor((g.player.z - 500) / step);
+  const i1 = Math.ceil((g.player.z + 1500) / step);
+  const size = clamp(34 * View.S / 0.5, 18, 46);
+
+  for (let i=i0;i<=i1;i++){
+    for (let s=0;s<2;s++){
+      const h = hash2(i, s*13+5);
+      if (h > 0.86) continue;
+      const side = s ? 1 : -1;
+      const x = side * (CONFIG.track.halfWidth + 70 + h*340);
+      const z = i*step + hash2(i, s+21) * step;
+      const y = View.sy(z);
+      if (y < -70 || y > H + 90) continue;
+      const sx = View.sx(x);
+      if (sx < -60 || sx > W + 60) continue;
+      const idx = Math.floor(hash2(i, s+33) * zone.deco.length);
+      ctx.globalAlpha = 0.92;
+      emojiStr(zone.deco[idx], sx, y, size * (0.8 + hash2(i,s+7)*0.4));
+    }
+  }
+  ctx.globalAlpha = 1;
+}
+
+/* ---------- 跑道 ---------- */
+function drawTrack(){
+  const g = game;
+  const zone = zoneAt(g.player.z);
+  const half = CONFIG.track.halfWidth;
+  const left = View.sx(-half);
+  const right = View.sx(half);
+  const w = right - left;
+  const top = Math.max(-200, View.sy(g.player.z + 2600));
+  const bottom = Math.min(H + 240, View.sy(g.player.z - 900));
+
+  const grd = ctx.createLinearGradient(0, top, 0, bottom);
+  grd.addColorStop(0, zone.track[1]);
+  grd.addColorStop(1, zone.track[0]);
+  ctx.fillStyle = grd;
+  ctx.fillRect(left, top, w, bottom - top);
+
+  // 跑道外侧柔和投影，让跑道从地面上“浮”起来
+  const shW = 26;
+  const shL = ctx.createLinearGradient(left - shW, 0, left, 0);
+  shL.addColorStop(0, 'rgba(0,0,0,0)');
+  shL.addColorStop(1, 'rgba(0,0,0,.20)');
+  ctx.fillStyle = shL;
+  ctx.fillRect(left - shW, top, shW, bottom - top);
+  const shR = ctx.createLinearGradient(right, 0, right + shW, 0);
+  shR.addColorStop(0, 'rgba(0,0,0,.20)');
+  shR.addColorStop(1, 'rgba(0,0,0,0)');
+  ctx.fillStyle = shR;
+  ctx.fillRect(right, top, shW, bottom - top);
+
+  // 两侧路缘
+  ctx.fillStyle = 'rgba(28,24,16,.30)';
+  ctx.fillRect(left - 9, top, 10, bottom - top);
+  ctx.fillRect(right - 1, top, 10, bottom - top);
+  ctx.fillStyle = hexA(zone.accent, 0.95);
+  ctx.fillRect(left - 7, top, 5, bottom - top);
+  ctx.fillRect(right + 2, top, 5, bottom - top);
+
+  // 车道虚线
+  const z0 = Math.floor((g.player.z - 700) / 92) * 92;
+  for (let z=z0; z < g.player.z + 2500; z += 92){
+    if (z < 20) continue;
+    const y = View.sy(z);
+    if (y < -40 || y > H + 40) continue;
+    ctx.fillStyle = zone.dark ? 'rgba(255,255,255,.13)' : 'rgba(60,45,20,.13)';
+    for (const lx of [-240, 0, 240]){
+      ctx.fillRect(View.sx(lx) - 2, y, 4, 46 * View.S);
+    }
+  }
+
+  // 距离刻度
+  const zStart = Math.max(500, Math.ceil((g.player.z - 500)/500)*500);
+  for (let z=zStart; z < g.player.z + 2600; z += 500){
+    const y = View.sy(z);
+    if (y < -40 || y > H + 40) continue;
+    ctx.fillStyle = zone.dark ? 'rgba(255,255,255,.12)' : 'rgba(40,30,10,.14)';
+    ctx.fillRect(left, y, w, 2);
+    text((z/1000).toFixed(1)+'km', left - 16, y, 10, zone.dark ? 'rgba(255,255,255,.55)' : 'rgba(40,30,10,.55)', 'right', 800);
+  }
+
+  // 区域分界线
+  for (let i=1;i<ZONES.length;i++){
+    const z = ZONES[i].from;
+    const y = View.sy(z);
+    if (y < -60 || y > H + 60) continue;
+    ctx.fillStyle = hexA(ZONES[i].accent, .7);
+    ctx.fillRect(left, y, w, 3);
+    const grd2 = ctx.createLinearGradient(left, 0, right, 0);
+    grd2.addColorStop(0, hexA(ZONES[i].accent, 0));
+    grd2.addColorStop(.5, hexA(ZONES[i].accent, .30));
+    grd2.addColorStop(1, hexA(ZONES[i].accent, 0));
+    ctx.fillStyle = grd2;
+    ctx.fillRect(left, y - 18, w, 18);
+    text(`${ZONES[i].en.toUpperCase()} · ${ZONES[i].cn} · 建议 Lv.${ZONES[i].minSpeed}`, right + 16, y, 9.5, hexA(ZONES[i].accent, .95), 'left');
+  }
+}
+
+/* ---------- 沟渠 ---------- */
+function drawTrenches(){
+  const g = game;
+  const p = g.player;
+  const base = Math.floor((p.z - TRENCH.start) / TRENCH.space);
+  const active = g.wave.phase === 'warning' || g.wave.phase === 'active';
+  const near = active ? nearestTrench(p.z) : null;
+
+  for (let i=base-2; i<=base+6; i++){
+    const t = trenchForIndex(i);
+    if (t.z0 < 20) continue;
+    const yTop = View.sy(t.z1);
+    const yBot = View.sy(t.z0);
+    if (yBot < -60 || yTop > H + 60) continue;
+
+    const x0 = View.sx(t.x0);
+    const x1 = View.sx(t.x1);
+    const w = x1 - x0;
+    const h = Math.max(8, yBot - yTop);
+
+    // 凹槽
+    ctx.save();
+    rr(x0, yTop, w, h, 12);
+    const grd = ctx.createLinearGradient(0, yTop, 0, yBot);
+    grd.addColorStop(0, '#141a28');
+    grd.addColorStop(.22, '#232c3e');
+    grd.addColorStop(1, '#2f3a4f');
+    ctx.fillStyle = grd;
+    ctx.fill();
+
+    // 内阴影
+    ctx.strokeStyle = 'rgba(0,0,0,.45)';
+    ctx.lineWidth = 4;
+    ctx.stroke();
+    ctx.restore();
+
+    // 两端警示条
+    const stripeH = Math.max(4, 10 * View.S / 0.5);
+    for (const yy of [yTop, yBot - stripeH]){
+      ctx.save();
+      ctx.beginPath();
+      ctx.rect(x0, yy, w, stripeH);
+      ctx.clip();
+      for (let x=x0 - h; x < x1 + h; x += 22){
+        ctx.fillStyle = '#facc15';
+        ctx.beginPath();
+        ctx.moveTo(x, yy+stripeH); ctx.lineTo(x+11, yy); ctx.lineTo(x+22, yy); ctx.lineTo(x+11, yy+stripeH);
+        ctx.closePath(); ctx.fill();
+        ctx.fillStyle = '#1a1f2e';
+        ctx.beginPath();
+        ctx.moveTo(x+11, yy+stripeH); ctx.lineTo(x+22, yy); ctx.lineTo(x+33, yy); ctx.lineTo(x+22, yy+stripeH);
+        ctx.closePath(); ctx.fill();
+      }
+      ctx.restore();
+    }
+
+    // 内部梯子
+    ctx.strokeStyle = 'rgba(255,255,255,.14)';
+    ctx.lineWidth = 2;
+    for (let k=1;k<4;k++){
+      const yy = yTop + h*k/4;
+      ctx.beginPath(); ctx.moveTo(x0+10, yy); ctx.lineTo(x1-10, yy); ctx.stroke();
+    }
+
+    // 标签
+    const inside = p.x >= t.x0 && p.x <= t.x1 && p.z >= t.z0 && p.z <= t.z1;
+    const highlight = inside || (near && near.i === t.i && active);
+    if (highlight){
+      ctx.save();
+      rr(x0-2, yTop-2, w+4, h+4, 13);
+      ctx.strokeStyle = inside ? '#4ade80' : hexA('#4ade80', .55 + .35*Math.sin(g.time*8));
+      ctx.lineWidth = inside ? 4 : 3;
+      ctx.shadowColor = '#4ade80';
+      ctx.shadowBlur = inside ? 22 : 12;
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    if (h > 26){
+      const fs = clamp(12 * View.S / 0.5, 8, 15);
+      text('SAFE', (x0+x1)/2, (yTop+yBot)/2 - fs*0.6, fs, 'rgba(255,255,255,.72)');
+      text('安全区', (x0+x1)/2, (yTop+yBot)/2 + fs*0.7, fs*0.82, 'rgba(255,255,255,.42)');
+    }
+  }
+}
+
+/* ---------- 基地 ---------- */
+function drawBase(){
+  const g = game;
+  const top = View.sy(CONFIG.base.wallZ);
+  if (top > H + 240) return;
+  const half = CONFIG.track.halfWidth;
+  const left = View.sx(-half - 80);
+  const right = View.sx(half + 80);
+  const w = right - left;
+  const yTop = Math.max(-140, top);
+  const s = clamp(View.S / 0.5, .6, 1.2);
+
+  // 广场
+  const grd = ctx.createLinearGradient(0, yTop, 0, H);
+  grd.addColorStop(0, '#f7ecd4');
+  grd.addColorStop(.35, '#e9d8b8');
+  grd.addColorStop(1, '#d3bf9a');
+  ctx.fillStyle = grd;
+  ctx.fillRect(left, yTop, w, H - yTop + 60);
+
+  // 地砖
+  ctx.strokeStyle = 'rgba(120,96,60,.14)';
+  ctx.lineWidth = 1.4;
+  const tile = 66 * s;
+  for (let x=left; x<right; x+=tile){ ctx.beginPath(); ctx.moveTo(x, yTop); ctx.lineTo(x, H); ctx.stroke(); }
+  for (let y=yTop; y<H; y+=tile){ ctx.beginPath(); ctx.moveTo(left, y); ctx.lineTo(right, y); ctx.stroke(); }
+
+  // 防洪墙
+  ctx.fillStyle = '#fbf5e6';
+  ctx.fillRect(left, yTop, w, 18);
+  ctx.save();
+  ctx.beginPath(); ctx.rect(left, yTop, w, 18); ctx.clip();
+  for (let x=left - 20; x<right+20; x+=34){
+    ctx.fillStyle = '#f97316';
+    ctx.beginPath();
+    ctx.moveTo(x, yTop+18); ctx.lineTo(x+16, yTop); ctx.lineTo(x+32, yTop); ctx.lineTo(x+16, yTop+18);
+    ctx.closePath();
+    ctx.fill();
+  }
+  ctx.restore();
+  ctx.fillStyle = 'rgba(60,40,10,.22)';
+  ctx.fillRect(left, yTop + 18, w, 8);
+
+  // 招牌：挂在防洪墙外侧，居中不挡角色
+  const signY = yTop - 30;
+  ctx.save();
+  rr(View.sx(0) - 82, signY - 16, 164, 32, 10);
+  ctx.fillStyle = 'rgba(20,28,48,.86)';
+  ctx.fill();
+  ctx.strokeStyle = 'rgba(255,255,255,.16)';
+  ctx.lineWidth = 1;
+  ctx.stroke();
+  ctx.restore();
+  text('🏠 BASE · 基地', View.sx(0), signY, 12 * s, '#ffeccb');
+
+  // 存入光环
+  const cy = View.sy(175);
+  const pulse = .5 + .5 * Math.sin(g.time * 2.4);
+  const rad = 132 * s;
+  const cx = View.sx(0);
+  const ring = ctx.createRadialGradient(cx, cy, 4, cx, cy, rad);
+  ring.addColorStop(0, `rgba(94,230,168,${.22 + .10 * pulse})`);
+  ring.addColorStop(1, 'rgba(94,230,168,0)');
+  ctx.fillStyle = ring;
+  ctx.beginPath();
+  ctx.ellipse(cx, cy, rad, rad * .42, 0, 0, 7);
+  ctx.fill();
+
+  ctx.save();
+  ctx.setLineDash([9, 7]);
+  ctx.strokeStyle = `rgba(74,222,128,${.45 + .3 * pulse})`;
+  ctx.lineWidth = 2.4;
+  ctx.beginPath();
+  ctx.ellipse(cx, cy, 104 * s, 44 * s, 0, 0, 7);
+  ctx.stroke();
+  ctx.restore();
+
+  text('自动存入 · AUTO DEPOSIT', cx, cy + 54 * s, 9.5 * s, 'rgba(60,90,60,.72)');
+
+  // 小屋
+  baseHut(-half + 70, 205, '🏪', 'SHOP', '#7fd6a0', s);
+  baseHut( half - 70, 205, '🏦', 'VAULT', '#8ec5ff', s);
+  emojiStr('🌴', View.sx(-half - 24), View.sy(150), 32 * s);
+  emojiStr('🌴', View.sx( half + 24), View.sy(150), 32 * s);
+}
+
+function baseHut(x, z, icon, label, color, s){
+  const sx = View.sx(x);
+  const sy = View.sy(z);
+  ctx.save();
+  ctx.translate(sx, sy);
+
+  ctx.fillStyle = 'rgba(0,0,0,.16)';
+  ctx.beginPath(); ctx.ellipse(0, 20 * s, 34 * s, 11 * s, 0, 0, 7); ctx.fill();
+
+  // 屋身
+  ctx.fillStyle = color;
+  rr(-28 * s, -34 * s, 56 * s, 50 * s, 7 * s);
+  ctx.fill();
+  ctx.strokeStyle = 'rgba(30,50,40,.22)';
+  ctx.lineWidth = 1.5;
+  ctx.stroke();
+
+  // 屋顶
+  ctx.fillStyle = '#e2574c';
+  rr(-34 * s, -46 * s, 68 * s, 16 * s, 7 * s);
+  ctx.fill();
+  ctx.fillStyle = 'rgba(255,255,255,.25)';
+  rr(-34 * s, -46 * s, 68 * s, 5 * s, 4 * s);
+  ctx.fill();
+
+  // 窗
+  ctx.fillStyle = 'rgba(255,255,255,.8)';
+  rr(-16 * s, -25 * s, 32 * s, 17 * s, 4 * s);
+  ctx.fill();
+
+  emojiStr(icon, 0, -16 * s, 15 * s);
+
+  // 门
+  ctx.fillStyle = 'rgba(40,55,70,.52)';
+  rr(-8 * s, 3 * s, 16 * s, 14 * s, 3 * s);
+  ctx.fill();
+
+  if (label){
+    ctx.fillStyle = 'rgba(20,28,48,.78)';
+    rr(-26 * s, 22 * s, 52 * s, 15 * s, 7 * s);
+    ctx.fill();
+    text(label, 0, 29.5 * s, 8 * s, '#ffe9b8');
+  }
+  ctx.restore();
+}
+
+/* ---------- 收藏品 ---------- */
+function drawField(){
+  const g = game;
+  const p = g.player;
+  const sBase = clamp(View.S / 0.5, .7, 1.2);
+
+  for (const it of g.field){
+    if (it.z < p.z - 600 || it.z > p.z + 1700) continue;
+    const t = TYPE_MAP[it.id];
+    if (!t) continue;
+    const rar = RARITY[t.rarity];
+    const x = View.sx(it.x);
+    const y = View.sy(it.z) + Math.sin(it.bob) * 4;
+    const pop = 0.7 + 0.3 * Math.min(1, it.pop * 1.4);
+    const s = sBase * pop * (0.86 + (t.tier * 0.025));
+    if (x < -80 || x > W + 80) continue;
+
+    const blink = it.life < 8 ? (0.45 + 0.55 * Math.abs(Math.sin(g.time * 6))) : 1;
+    const R = 24 * s;
+
+    ctx.save();
+    ctx.globalAlpha = blink;
+
+    // 光晕
+    const glow = ctx.createRadialGradient(x, y, 4, x, y, R * 2.4);
+    glow.addColorStop(0, hexA(rar.color, .40));
+    glow.addColorStop(1, hexA(rar.color, 0));
+    ctx.fillStyle = glow;
+    ctx.beginPath(); ctx.arc(x, y, R*2.4, 0, 7); ctx.fill();
+
+    // 底盘
+    ctx.beginPath(); ctx.arc(x, y, R, 0, 7);
+    ctx.fillStyle = 'rgba(10,16,32,.50)';
+    ctx.fill();
+    ctx.lineWidth = 2.4;
+    ctx.strokeStyle = rar.color;
+    ctx.stroke();
+
+    // 存活时间弧
+    const frac = clamp(it.life / it.maxLife, 0, 1);
+    ctx.beginPath();
+    ctx.arc(x, y, R + 4.5, -Math.PI/2, -Math.PI/2 + Math.PI*2*frac);
+    ctx.strokeStyle = hexA(rar.color, .8);
+    ctx.lineWidth = 2;
+    ctx.stroke();
+
+    ctx.globalAlpha = 1;
+    emojiStr(t.emoji, x, y - 1, R * 1.62);
+
+    // 产值（带底衬，避免在浅色跑道上看不清）
+    const valText = `$${fmt(t.value)}/s`;
+    ctx.save();
+    ctx.font = `800 ${9.5 * sBase}px "Nunito","PingFang SC",system-ui,sans-serif`;
+    const vw = ctx.measureText(valText).width;
+    ctx.fillStyle = 'rgba(8,14,28,.55)';
+    rr(x - vw/2 - 5, y + R + 3, vw + 10, 14 * sBase, 7);
+    ctx.fill();
+    ctx.restore();
+    text(valText, x, y + R + 10.5, 9.5 * sBase, rar.color);
+
+    const dist = Math.abs(it.z - p.z);
+    if (dist < 240 || t.tier >= 6){
+      ctx.save();
+      ctx.font = `800 ${9 * sBase}px "Nunito","PingFang SC",system-ui,sans-serif`;
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.lineWidth = 3.2;
+      ctx.strokeStyle = 'rgba(8,14,28,.62)';
+      ctx.strokeText(t.name, x, y - R - 12);
+      ctx.fillStyle = 'rgba(255,255,255,.92)';
+      ctx.fillText(t.name, x, y - R - 12);
+      ctx.restore();
+    }
+    ctx.restore();
+  }
+}
+
+/* ---------- 海啸 ---------- */
+function drawWave(){
+  const g = game;
+  const w = g.wave;
+  if (w.phase === 'rest') return;
+  const def = WAVE_DEF[w.color] || WAVE_DEF.blue;
+
+  if (w.phase === 'warning'){
+    const pulse = .5 + .5 * Math.sin(g.time * 7);
+    const y = H * 0.095;
+
+    const grd = ctx.createLinearGradient(0, 0, 0, y + 130);
+    grd.addColorStop(0, hexA(def.color, .10 + .20 * pulse));
+    grd.addColorStop(.55, hexA(def.color, .16 + .14 * pulse));
+    grd.addColorStop(1, hexA(def.color, 0));
+    ctx.fillStyle = grd;
+    ctx.fillRect(0, 0, W, y + 130);
+
+    ctx.save();
+    ctx.beginPath();
+    for (let x=0; x<=W; x+=10){
+      const yy = y + Math.sin(x/110 + g.time*3)*5 + Math.sin(x/43 - g.time*5)*3;
+      if (x===0) ctx.moveTo(x, yy); else ctx.lineTo(x, yy);
+    }
+    ctx.strokeStyle = `rgba(255,255,255,${.35 + .35*pulse})`;
+    ctx.lineWidth = 2;
+    ctx.shadowColor = def.color;
+    ctx.shadowBlur = 16;
+    ctx.stroke();
+    ctx.restore();
+    return;
+  }
+
+  const frontZ = (w.phase === 'active') ? w.z : CONFIG.base.wallZ;
+  let y = View.sy(frontZ);
+  const alpha = (w.phase === 'dissipate') ? clamp(w.t / 1.3, 0, 1) : 1;
+
+  if (y < 0){
+    ctx.fillStyle = hexA(def.color, .92);
+    ctx.fillRect(0, 0, W, 6);
+    ctx.fillStyle = hexA(def.color, .26);
+    ctx.fillRect(0, 6, W, 22);
+    return;
+  }
+  y = Math.min(y, H + 90);
+
+  ctx.save();
+  ctx.globalAlpha = alpha;
+
+  // 浪前阴影
+  const sh = ctx.createLinearGradient(0, y, 0, y + 112);
+  sh.addColorStop(0, 'rgba(0,0,0,.38)');
+  sh.addColorStop(.55, 'rgba(0,0,0,.14)');
+  sh.addColorStop(1, 'rgba(0,0,0,0)');
+  ctx.fillStyle = sh;
+  ctx.fillRect(0, y - 2, W, 114);
+
+  // 不透明水体（深海 → 亮色，避免透出后方物件）
+  const grd = ctx.createLinearGradient(0, Math.min(0, y - 560), 0, y);
+  grd.addColorStop(0, shade(def.deep, -55));
+  grd.addColorStop(.35, shade(def.deep, -20));
+  grd.addColorStop(.76, def.deep);
+  grd.addColorStop(.93, def.color);
+  grd.addColorStop(1, shade(def.color, 30));
+  ctx.fillStyle = grd;
+  ctx.fillRect(0, 0, W, y + 2);
+
+  // 大浪涌线
+  for (let i=0;i<8;i++){
+    const baseY = y - 40 - i*76 - ((g.time * (26 + i*4)) % 76);
+    if (baseY < 0) continue;
+    ctx.beginPath();
+    for (let x=0; x<=W; x+=14){
+      const yy = baseY + Math.sin(x/120 + g.time*1.6 + i)*9 + Math.sin(x/47 + i*2)*4;
+      if (x===0) ctx.moveTo(x, yy); else ctx.lineTo(x, yy);
+    }
+    ctx.strokeStyle = `rgba(255,255,255,${0.035 + (i%3)*0.012})`;
+    ctx.lineWidth = 12;
+    ctx.stroke();
+  }
+
+  // 泡沫斑块
+  for (let i=0;i<18;i++){
+    const bx = hash2(i,3) * W + Math.sin(g.time*.6 + i)*18;
+    const by = y - 30 - hash2(i,7) * Math.min(420, Math.max(0, y));
+    if (by < 0) continue;
+    ctx.beginPath();
+    ctx.ellipse(bx, by, 10 + hash2(i,11)*26, 3 + hash2(i,13)*5, 0, 0, 7);
+    ctx.fillStyle = `rgba(255,255,255,${0.05 + hash2(i,17)*0.05})`;
+    ctx.fill();
+  }
+
+  // 浪墙立面
+  const faceH = Math.min(64, Math.max(24, y * 0.35));
+  const face = ctx.createLinearGradient(0, y - faceH, 0, y);
+  face.addColorStop(0, hexA(def.color, 0));
+  face.addColorStop(.5, hexA(def.color, .5));
+  face.addColorStop(1, hexA(def.color, .97));
+  ctx.fillStyle = face;
+  ctx.fillRect(0, y - faceH, W, faceH);
+
+  // 白沫边缘（锯齿）
+  ctx.beginPath();
+  ctx.moveTo(0, y + 44);
+  for (let x=0; x<=W; x+=6){
+    const n = Math.sin(x/52 + g.time*8)*5 + Math.sin(x/23 - g.time*6)*3;
+    const spike = Math.max(0, Math.sin(x*0.045 + g.time*4)) * 7;
+    ctx.lineTo(x, y + n - spike);
+  }
+  ctx.lineTo(W, y + 40);
+  ctx.lineTo(0, y + 40);
+  ctx.closePath();
+  ctx.fillStyle = 'rgba(255,255,255,.96)';
+  ctx.fill();
+
+  // 泡沫拖尾（细线）
+  for (let k=0;k<3;k++){
+    ctx.beginPath();
+    for (let x=0; x<=W; x+=10){
+      const yy = y + 24 + k*15 + Math.sin(x/61 + g.time*(10-k))*5 + Math.sin(x/29 - g.time*7)*2;
+      if (x===0) ctx.moveTo(x, yy); else ctx.lineTo(x, yy);
+    }
+    ctx.strokeStyle = `rgba(255,255,255,${0.24 - k*0.07})`;
+    ctx.lineWidth = 5 - k;
+    ctx.stroke();
+  }
+
+  // 飞溅水花
+  for (let i=0;i<26;i++){
+    const bx = ((i*137 + g.time*40*(0.6+hash2(i,2))) % (W+80)) - 40;
+    const t = (g.time*1.4 + hash2(i,5)*9) % 1;
+    const by = y - t*46;
+    const r = (1-t) * (2 + hash2(i,9)*4);
+    ctx.beginPath();
+    ctx.arc(bx, by, Math.max(0.5, r), 0, 7);
+    ctx.fillStyle = `rgba(255,255,255,${(1-t)*0.75})`;
+    ctx.fill();
+  }
+
+  // 漂浮杂物
+  const debris = ['🪑','🧻','🛁','🥤','🚪','🧸','🚗'];
+  for (let i=0;i<7;i++){
+    const bx = ((i*197 + g.time*34) % (W+180)) - 90;
+    const by = y - 92 - (i%3)*46 + Math.sin(g.time*1.7+i)*5;
+    if (by < 0) continue;
+    ctx.save();
+    ctx.translate(bx, by);
+    ctx.rotate(Math.sin(g.time*1.5 + i)*0.45);
+    ctx.globalAlpha = alpha * .92;
+    ctx.font = '25px "Apple Color Emoji","Segoe UI Emoji",serif';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(debris[i], 0, 0);
+    ctx.restore();
+  }
+
+  ctx.restore();
+}
+
+/* ---------- 玩家 ---------- */
+function drawPlayer(){
+  const g = game;
+  const p = g.player;
+  const x = View.sx(p.x);
+  const y = View.sy(p.z);
+  const s = clamp(View.S / 0.5, .7, 1.2) * 1.14;
+
+  // 影子
+  ctx.save();
+  ctx.globalAlpha = .26;
+  ctx.fillStyle = '#000';
+  ctx.beginPath();
+  ctx.ellipse(x, y + 8*s, 24*s*(1 - Math.min(.4, p.jump/260)), 9*s, 0, 0, 7);
+  ctx.fill();
+  ctx.restore();
+
+  if (p.inTrench){
+    const pulse = .5 + .5*Math.sin(g.time*5);
+    ctx.save();
+    ctx.strokeStyle = `rgba(74,222,128,${.55 + .35*pulse})`;
+    ctx.lineWidth = 3;
+    ctx.shadowColor = '#4ade80';
+    ctx.shadowBlur = 18;
+    ctx.beginPath();
+    ctx.ellipse(x, y + 2, 38*s, 20*s, 0, 0, 7);
+    ctx.stroke();
+    ctx.restore();
+    text('SAFE', x, y + 42*s, 10*s, 'rgba(74,222,128,.95)');
+  }
+
+  const duck = p.inTrench ? 0.66 : 1;
+  const bob = Math.sin(p.anim*2.4) * 2.5*s * (p.inTrench?0.4:1);
+  const swing = Math.sin(p.anim*3.2) * 7*s;
+
+  ctx.save();
+  ctx.translate(x, y + bob);
+
+  // 腿
+  ctx.fillStyle = '#22304f';
+  rr(-12*s + swing, -6*s, 9*s, 20*s*duck, 4*s); ctx.fill();
+  rr(3*s - swing, -6*s, 9*s, 20*s*duck, 4*s); ctx.fill();
+  // 鞋
+  ctx.fillStyle = '#f8fafc';
+  rr(-13*s + swing, 10*s*duck, 11*s, 5*s, 2.5*s); ctx.fill();
+  rr(2*s - swing, 10*s*duck, 11*s, 5*s, 2.5*s); ctx.fill();
+
+  // 背包
+  ctx.fillStyle = '#8b5a2b';
+  rr(-22*s, -34*s*duck, 10*s, 20*s*duck, 3.5*s); ctx.fill();
+  ctx.fillStyle = '#c98a4b';
+  rr(-20.5*s, -31*s*duck, 7*s, 6*s, 2*s); ctx.fill();
+
+  // 身体
+  const bodyH = 30*s*duck;
+  const bodyY = -bodyH - 4*s;
+  ctx.fillStyle = '#4d8cff';
+  rr(-15*s, bodyY, 30*s, bodyH, 9*s); ctx.fill();
+  ctx.strokeStyle = 'rgba(10,18,38,.45)';
+  ctx.lineWidth = 2*s;
+  ctx.stroke();
+  ctx.fillStyle = 'rgba(255,255,255,.85)';
+  rr(-15*s, bodyY + bodyH*0.58, 30*s, 4*s, 2*s); ctx.fill();
+
+  // 头
+  const hy = bodyY - 14*s;
+  ctx.fillStyle = '#ffd9b3';
+  ctx.beginPath(); ctx.arc(0, hy, 13*s, 0, 7); ctx.fill();
+  ctx.strokeStyle = 'rgba(20,26,44,.35)';
+  ctx.lineWidth = 1.5; ctx.stroke();
+
+  // 帽子
+  ctx.fillStyle = '#ff5c7a';
+  ctx.beginPath();
+  ctx.arc(0, hy - 1.5*s, 13.2*s, Math.PI*1.03, Math.PI*1.97);
+  ctx.closePath(); ctx.fill();
+  ctx.fillStyle = '#e2465f';
+  rr(-15*s, hy - 4*s, 16*s, 4*s, 2*s); ctx.fill();
+
+  // 眼睛
+  ctx.fillStyle = '#1b2338';
+  ctx.beginPath(); ctx.arc(-4.5*s, hy + 3*s, 1.8*s, 0, 7); ctx.fill();
+  ctx.beginPath(); ctx.arc(4.5*s, hy + 3*s, 1.8*s, 0, 7); ctx.fill();
+
+  // 冲刺拖尾
+  if (g.sprinting && (p.vx || p.vz)){
+    ctx.strokeStyle = 'rgba(160,220,255,.55)';
+    ctx.lineWidth = 3;
+    for (let i=1;i<=3;i++){
+      ctx.beginPath();
+      ctx.moveTo(-18*s - i*7, bodyY + 6*s*i);
+      ctx.lineTo(-18*s - i*7, bodyY + 6*s*i + 12*s);
+      ctx.stroke();
+    }
+  }
+
+  // 携带总收益提示（带底衬，跑动时也看得清）
+  if (g.carry.length){
+    let bonus = 0;
+    for (const c of g.carry){ const tt = TYPE_MAP[c.id]; if (tt) bonus += tt.value; }
+    bonus *= CONFIG.economy.depositSeconds * g.multiplier;
+    const label = `带回基地 +$${fmt(bonus)}`;
+    const by = hy - 62*s;
+    ctx.save();
+    ctx.font = `900 ${9.5*s}px "Nunito","PingFang SC",system-ui,sans-serif`;
+    const tw = ctx.measureText(label).width;
+    ctx.fillStyle = 'rgba(18,14,6,.76)';
+    rr(-tw/2 - 7, by - 8.5*s, tw + 14, 17*s, 8.5*s);
+    ctx.fill();
+    ctx.restore();
+    text(label, 0, by, 9.5*s, '#ffd166');
+  }
+
+  // 携带物：整齐排成一排，避免叠在一起
+  const n = Math.min(g.carry.length, 5);
+  for (let i=0;i<n;i++){
+    const c = g.carry[i];
+    const t = TYPE_MAP[c.id];
+    if (!t) continue;
+    const ex = (i - (n-1)/2) * 19*s;
+    emojiStr(t.emoji, ex, hy - 38*s, 16*s);
+  }
+  if (g.carry.length > 5){
+    text(`+${g.carry.length-5}`, (n-1)/2*19*s + 20*s, hy - 38*s, 9*s, '#ffd166');
+  }
+
+  ctx.restore();
+}
+
+/* ---------- 粒子 ---------- */
+function drawParticles(){
+  for (const p of game.parts){
+    const a = clamp(p.life / p.max, 0, 1);
+    const x = View.sx(p.x);
+    const y = View.sy(p.z) - p.y;
+    if (x < -30 || x > W + 30 || y < -30 || y > H + 30) continue;
+    ctx.globalAlpha = a;
+    ctx.fillStyle = p.color;
+    ctx.beginPath();
+    ctx.arc(x, y, p.size * a + .5, 0, 7);
+    ctx.fill();
+  }
+  ctx.globalAlpha = 1;
+}
+
+/* ---------- 后期 ---------- */
+function drawOverlay(){
+  const g = game;
+
+  // 预警暗角
+  if (g.wave.phase === 'warning' || g.wave.phase === 'active'){
+    const def = WAVE_DEF[g.wave.color] || WAVE_DEF.blue;
+    const pulse = .5 + .5*Math.sin(g.time*6);
+    const vg = ctx.createRadialGradient(W/2, H/2, Math.min(W,H)*0.32, W/2, H/2, Math.max(W,H)*0.72);
+    vg.addColorStop(0, 'rgba(0,0,0,0)');
+    vg.addColorStop(1, hexA(def.color, .16 + .14*pulse));
+    ctx.fillStyle = vg;
+    ctx.fillRect(0, 0, W, H);
+  }
+
+  // 通用暗角
+  const v = ctx.createRadialGradient(W/2, H*0.55, Math.min(W,H)*0.42, W/2, H*0.55, Math.max(W,H)*0.78);
+  v.addColorStop(0, 'rgba(0,0,0,0)');
+  v.addColorStop(1, 'rgba(0,0,0,.30)');
+  ctx.fillStyle = v;
+  ctx.fillRect(0, 0, W, H);
+
+  // 受击闪白
+  if (g.flash > 0){
+    ctx.fillStyle = `rgba(190,225,255,${g.flash*0.55})`;
+    ctx.fillRect(0, 0, W, H);
+  }
+
+  // 成功躲避的绿光
+  if (g.safeFlash > 0){
+    ctx.fillStyle = `rgba(74,222,128,${g.safeFlash*0.12})`;
+    ctx.fillRect(0, 0, W, H);
+  }
+}
+
+/* ---------- 主渲染 ---------- */
+function render(now){
+  if (!ctx) return;
+  ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+  ctx.clearRect(0, 0, W, H);
+  if (!game) return;
+
+  View.S = clamp(Math.min(W * 0.95 / 960, H * 0.62 / 1020), 0.30, 0.78);
+
+  const shake = game.shake;
+  const ox = (Math.random() - .5) * shake;
+  const oy = (Math.random() - .5) * shake;
+
+  ctx.save();
+  ctx.translate(ox, oy);
+
+  drawGround();
+  drawDecor();
+  drawTrack();
+  drawTrenches();
+  drawField();
+  drawWave();
+  drawBase();
+  drawPlayer();
+  drawParticles();
+
+  ctx.restore();
+
+  drawOverlay();
+}
+
+/* ========================== 12. 界面 / 输入 / 启动 ========================== */
+let started = false;
+let resetting = false;
+let currentPanel = null;
+let hudT = 0;
+let carrySig = '';
+
+const IS_TOUCH = (typeof window !== 'undefined') &&
+  ((window.matchMedia && window.matchMedia('(pointer: coarse)').matches) || ('ontouchstart' in window));
+
+function toast(msg, color='#9db0d4'){
+  if (window.__HEADLESS__) return;
+  const box = document.getElementById('toasts');
+  if (!box) return;
+  const el = document.createElement('div');
+  el.className = 'toast';
+  el.textContent = msg;
+  el.style.borderLeftColor = color;
+  box.appendChild(el);
+  while (box.children.length > 4) box.removeChild(box.firstChild);
+  setTimeout(()=>{
+    el.style.transition = 'opacity .3s, transform .3s';
+    el.style.opacity = '0';
+    el.style.transform = 'translateY(-6px)';
+    setTimeout(()=> el.remove(), 320);
+  }, 2300);
+}
+
+/* ---------- HUD ---------- */
+function syncHUD(dt){
+  hudT += dt;
+  if (hudT < 0.1) return;
+  hudT = 0;
+  const g = game;
+  if (!g) return;
+
+  const $ = id => document.getElementById(id);
+  $('cash').textContent = money(g.cash);
+  $('income').textContent = money(g.income) + '/s';
+  $('mult').textContent = 'x' + g.multiplier.toFixed(2);
+
+  $('statSpeed').textContent = `速度 Speed Lv.${g.speedLv}`;
+  $('statCarry').textContent = `携带 Carry ${g.carry.length}/${g.carryMax}`;
+  $('statSlots').textContent = `槽位 Slots ${g.activeCount}/${g.slotCount}`;
+  $('statRebirth').textContent = `重生 Rebirth ${g.rebirths}/${CONFIG.rebirth.max}`;
+
+  const z = zoneAt(g.player.z);
+  $('zoneName').textContent = `${z.cn} · ${z.en}`;
+  $('zoneDepth').textContent = `${Math.round(g.player.z)}m`;
+
+  $('stamina').style.width = clamp(g.player.stamina / CONFIG.player.staminaMax * 100, 0, 100) + '%';
+
+  // 操作提示在开局 16 秒后淡出，避免长期占住画面底部
+  const hintEl = $('hint');
+  if (hintEl && g.stats.playTime > 16 && hintEl.style.display !== 'none'){
+    hintEl.style.transition = 'opacity .6s';
+    hintEl.style.opacity = '0';
+    setTimeout(()=>{ hintEl.style.display = 'none'; }, 650);
+  }
+
+  // 携带栏
+  const sig = g.carry.map(c=>c.uid).join(',');
+  if (sig !== carrySig){
+    carrySig = sig;
+    const row = $('carryRow');
+    row.innerHTML = g.carry.map(c=>{
+      const t = TYPE_MAP[c.id];
+      if (!t) return '';
+      return `<span class="carry-chip" style="border-color:${hexA(RARITY[t.rarity].color,.55)}">${t.emoji}<small>$${fmt(t.value)}/s</small></span>`;
+    }).join('');
+  }
+
+  // 海啸卡片
+  const w = g.wave;
+  const card = $('waveCard');
+  const dot = $('waveDot');
+  const bar = $('waveBar');
+  let wc = '#64748b';
+  card.classList.remove('warn');
+
+  if (w.phase === 'rest'){
+    const frac = 1 - clamp(w.t / (w.maxT || 1), 0, 1);
+    $('waveTitle').textContent = '下一波 · Next Wave';
+    $('waveSub').textContent = `${Math.ceil(Math.max(0, w.t))}s 后 · 抓紧收集`;
+    bar.style.width = (frac * 100) + '%';
+    bar.style.background = '#64748b';
+    dot.style.background = '#7f8aa3';
+    dot.style.color = '#7f8aa3';
+  } else if (w.phase === 'warning'){
+    const def = WAVE_DEF[w.color] || WAVE_DEF.blue;
+    wc = def.color;
+    card.classList.add('warn');
+    $('waveTitle').textContent = `${def.cn}`;
+    $('waveSub').textContent = `警报 ${w.t.toFixed(1)}s · 危险度 ${def.danger}`;
+    bar.style.width = clamp(w.t / (w.maxT||1), 0, 1) * 100 + '%';
+    bar.style.background = def.color;
+    dot.style.background = def.color;
+    dot.style.color = def.color;
+  } else if (w.phase === 'active'){
+    const def = WAVE_DEF[w.color] || WAVE_DEF.blue;
+    wc = def.color;
+    const prog = clamp((w.startZ - w.z) / Math.max(1, w.startZ - CONFIG.base.wallZ), 0, 1);
+    $('waveTitle').textContent = `${def.en} 推进中`;
+    $('waveSub').textContent = `距防洪墙 ${Math.max(0, Math.round(w.z - CONFIG.base.wallZ))}m · ${def.danger}`;
+    bar.style.width = prog * 100 + '%';
+    bar.style.background = def.color;
+    dot.style.background = def.color;
+    dot.style.color = def.color;
+    card.classList.add('warn');
+  } else {
+    const def = WAVE_DEF[w.color] || WAVE_DEF.blue;
+    wc = def.color;
+    $('waveTitle').textContent = '海啸退去 · Receding';
+    $('waveSub').textContent = '趁现在，冲出去！';
+    bar.style.width = clamp(w.t / 1.3, 0, 1) * 100 + '%';
+    bar.style.background = def.color;
+    dot.style.background = def.color;
+    dot.style.color = def.color;
+  }
+  card.style.setProperty('--wc', wc);
+
+  const banner = $('banner');
+  if (w.phase === 'warning' && g.player.z > CONFIG.base.safeZ){
+    const def = WAVE_DEF[w.color] || WAVE_DEF.blue;
+    banner.classList.remove('hidden');
+    banner.textContent = `⚠ ${def.cn} · 快跳进沟渠！${w.t.toFixed(1)}s`;
+    banner.style.color = def.color;
+  } else {
+    banner.classList.add('hidden');
+  }
+}
+
+/* ---------- 面板 ---------- */
+function upCard(icon, title, lvText, desc, pct, cost, max, kind, cash){
+  return `
+  <div class="up-card">
+    <div class="up-ico">${icon}</div>
+    <div class="up-main">
+      <div class="up-title">${title}<span class="lv">${lvText}</span></div>
+      <div class="up-desc">${desc}</div>
+      <div class="bar"><i style="width:${clamp(pct,0,100)}%"></i></div>
+    </div>
+    <button class="buy ${max?'max':''}" data-action="buy" data-kind="${kind}"
+      ${(max || cash < cost) ? 'disabled' : ''}>${max ? 'MAX' : money(cost)}</button>
+  </div>`;
+}
+
+function shopHTML(){
+  const g = game;
+  const sMax = g.speedLv >= CONFIG.speed.maxLevel;
+  const cMax = g.carryLv >= CONFIG.carry.max;
+  const slotsMaxLv = CONFIG.slots.max - CONFIG.slots.start + 1;
+  const slMax = g.slotsLv >= slotsMaxLv;
+  const sc = speedCost(g.speedLv);
+  const cc = carryCost(g.carryLv);
+  const slc = slotsCost(g.slotsLv);
+
+  const rebirthReady = g.rebirths < CONFIG.rebirth.max && g.speedLv >= CONFIG.rebirth.reqSpeed;
+
+  return `
+  <div class="panel-head">
+    <div>
+      <h2>🛒 商店 Shop</h2>
+      <p class="sub">💰 ${money(g.cash)}　·　被动收入 ${money(g.income)}/s　·　倍率 x${g.multiplier.toFixed(2)}</p>
+    </div>
+    <button class="xbtn" data-action="close">✕</button>
+  </div>
+
+  <div class="ups">
+    ${upCard('👟','速度 Speed', `Lv.${g.speedLv}`, `移动速度 ${g.speedVal} → ${sMax?g.speedVal:g.speedVal + CONFIG.player.speedPerLevel}`, g.speedLv / CONFIG.speed.maxLevel * 100, sc, sMax, 'speed', g.cash)}
+    ${upCard('🎒','携带量 Carry', `${g.carryMax} 个`, cMax ? '已经是上限 7 个' : `下一级可携带 ${Math.min(CONFIG.carry.max, g.carryMax+1)} 个`, (g.carryLv-1) / (CONFIG.carry.max-1) * 100, cc, cMax, 'carry', g.cash)}
+    ${upCard('🏠','基地槽位 Base Slots', `${g.slotCount} 格`, slMax ? '槽位已全部解锁' : `下一级 ${g.slotCount+1} 格，可多摆 1 件收藏品`, (g.slotsLv-1) / (slotsMaxLv-1) * 100, slc, slMax, 'slots', g.cash)}
+    <div class="up-card">
+      <div class="up-ico">📖</div>
+      <div class="up-main">
+        <div class="up-title">图鉴进度 Index<span class="lv">${Object.keys(g.index).length}/${BRAINROTS.length}</span></div>
+        <div class="up-desc">收集过的种类会被永久记录</div>
+        <div class="bar"><i style="width:${Object.keys(g.index).length / BRAINROTS.length * 100}%"></i></div>
+      </div>
+      <button class="buy" data-action="open-index" style="background:linear-gradient(180deg,#93c5fd,#3b82f6);color:#062244">查看</button>
+    </div>
+  </div>
+
+  <div class="rebirth-box">
+    <div class="rebirth-head">
+      <div>
+        <h3>🌀 重生 Rebirth ${g.rebirths}/${CONFIG.rebirth.max}</h3>
+        <div class="req">重置速度等级与金钱，永久保留收藏品和槽位，金钱倍率 +${Math.round(CONFIG.rebirth.bonus*100)}%</div>
+      </div>
+      <button class="buy ${rebirthReady?'':'max'}" data-action="rebirth" ${rebirthReady?'':'disabled'}>
+        ${g.rebirths >= CONFIG.rebirth.max ? 'MAX' : (g.speedLv < CONFIG.rebirth.reqSpeed ? `需速度 Lv.${CONFIG.rebirth.reqSpeed}` : '重生 REBIRTH')}
+      </button>
+    </div>
+    <div class="bar" style="margin-top:10px"><i style="width:${g.rebirths/CONFIG.rebirth.max*100}%"></i></div>
+  </div>
+
+  <div class="tips">
+    <b>💡 攻略共识：</b>速度 ＞ 基地槽位 ＞ 携带量 ＞ 收藏品等级。<br>
+    <b>风险提示：</b>被海啸命中会丢掉<b>所有未存入</b>的 Brainrot；已存入基地的永远安全。
+  </div>`;
+}
+
+function baseHTML(){
+  const g = game;
+  const sorted = g.owned
+    .map(o => ({ o, v: g.itemValue(o), t: TYPE_MAP[o.id] }))
+    .filter(x => x.t)
+    .sort((a,b)=>b.v-a.v);
+
+  const rows = sorted.slice(0, 80).map((x, i) => {
+    const active = i < g.slotCount;
+    const rar = RARITY[x.t.rarity];
+    const max = x.o.lvl >= CONFIG.economy.itemUpgradeMax;
+    const cost = itemUpCost(x.t, x.o.lvl);
+    return `
+    <div class="item-row ${active?'active':''}">
+      <div class="ir-emoji">${x.t.emoji}</div>
+      <div class="ir-main">
+        <div class="ir-name">${x.t.name}
+          <span class="rar" style="color:${rar.color}">${rar.en}</span>
+        </div>
+        <div class="ir-sub">${money(x.v)}/s · Lv.${x.o.lvl} · ${active?'<span style="color:#4ade80">已激活 ACTIVE</span>':'<span style="color:#fbbf24">槽位不足 LOCKED</span>'}</div>
+      </div>
+      <button class="up-mini" data-action="up" data-uid="${x.o.uid}" ${(max || g.cash<cost)?'disabled':''}>
+        ${max ? 'MAX' : '升级 ' + money(cost)}
+      </button>
+    </div>`;
+  }).join('');
+
+  return `
+  <div class="panel-head">
+    <div>
+      <h2>🏠 基地 Base</h2>
+      <p class="sub">已存入 ${g.owned.length} 件 · 每秒被动收入 ${money(g.income)}（倍率 x${g.multiplier.toFixed(2)}）</p>
+    </div>
+    <button class="xbtn" data-action="close">✕</button>
+  </div>
+
+  <div class="base-summary">
+    <span class="pill">🟢 激活 <b>${g.activeCount}/${g.slotCount}</b></span>
+    <span class="pill">💰 收入 <b>${money(g.income)}/s</b></span>
+    <span class="pill">📦 收藏 <b>${g.owned.length}</b></span>
+    <span class="pill">🏆 最远 <b>${Math.round(g.stats.best)}m</b></span>
+  </div>
+
+  ${rows || '<div class="empty">还没有收藏品。跑出去捡几个 Brainrot，带回基地就会自动存入。</div>'}
+
+  ${sorted.length > 80 ? `<div class="empty">仅显示产值最高的 80 件，共 ${sorted.length} 件</div>` : ''}
+
+  <div class="tips">
+    基地会自动把<b>产值最高</b>的收藏品放进槽位产生被动收入。升级槽位可以激活更多收藏品。
+    单件收藏品也可以花钱升级，每级 +${Math.round(CONFIG.economy.itemLevelBonus*100)}% 产值。
+  </div>`;
+}
+
+function indexHTML(){
+  const g = game;
+  const got = Object.keys(g.index).length;
+  let groups = '';
+  for (const r of RARITY_ORDER){
+    const list = BRAINROTS.filter(b => b.rarity === r);
+    if (!list.length) continue;
+    const rar = RARITY[r];
+    const items = list.map(b=>{
+      const found = g.index[b.id] !== undefined;
+      return `
+      <div class="idx-item ${found?'':'locked'}" style="${found?`border-color:${hexA(rar.color,.35)}`:''}">
+        <div class="idx-emoji">${found ? b.emoji : '❔'}</div>
+        <div style="min-width:0">
+          <div class="idx-name">${found ? b.name : '？？？'}</div>
+          <div class="idx-val">${found ? money(b.value)+'/s' : '未发现 Undiscovered'}</div>
+        </div>
+      </div>`;
+    }).join('');
+    groups += `
+    <div class="idx-group">
+      <h3><span class="dot" style="background:${rar.color};box-shadow:0 0 10px ${rar.color}"></span>
+        ${rar.cn} · ${rar.en}
+        <span style="color:#7d8fae;font-weight:800;font-size:11px">${list.filter(b=>g.index[b.id]!==undefined).length}/${list.length}</span>
+      </h3>
+      <div class="idx-grid">${items}</div>
+    </div>`;
+  }
+
+  return `
+  <div class="panel-head">
+    <div>
+      <h2>📖 图鉴 Index</h2>
+      <p class="sub">已收集 ${got}/${BRAINROTS.length} 种 · 越远的区域越容易遇到稀有品种</p>
+    </div>
+    <button class="xbtn" data-action="close">✕</button>
+  </div>
+  ${groups}`;
+}
+
+function helpHTML(){
+  return `
+  <div class="panel-head">
+    <div><h2>❔ 玩法说明 How to Play</h2><p class="sub">紧张但不难，先学会躲浪再想着赚钱</p></div>
+    <button class="xbtn" data-action="close">✕</button>
+  </div>
+  <div class="help-grid">
+    <div class="help-item"><h4>🏃 移动 Move</h4><p>WASD / 方向键移动，Shift 冲刺（消耗体力）。手机用左侧摇杆，右下角按钮冲刺。</p></div>
+    <div class="help-item"><h4>💰 收集与存入 Collect</h4><p>走过 Brainrot 自动拾取。带着它们回到基地（z &lt; 250）会自动存入，产生每秒被动收入。</p></div>
+    <div class="help-item"><h4>🌊 海啸 Tsunami</h4><p>警报响起后 8 秒海啸开始推进。跑回基地，或跳进跑道上的沟渠（SAFE）。沟渠里移动会变慢。</p></div>
+    <div class="help-item"><h4>💀 被命中 Hit</h4><p>被浪追上 = 弹回基地 + 丢失所有未存入的收藏品。已存入基地的永远不会丢。</p></div>
+  </div>
+  <div class="tips" style="margin-top:12px">
+    <b>海啸颜色 Danger Scale：</b><br>
+    <span style="color:#38bdf8">■ 蓝色 Blue</span> 超级慢 — 可以趁机往更远处跑<br>
+    <span style="color:#4ade80">■ 绿色 Green</span> 中速 — 提前规划回程<br>
+    <span style="color:#f87171">■ 红色 Red</span> 快速 — 看到就立刻往回撤<br>
+    <span style="color:#c084fc">■ 紫色 Purple</span> 致命 — 马上躲进最近的沟渠
+  </div>
+  <div class="tips">
+    <b>成长路线：</b>先升速度跑得更远 → 提高携带量一次带回更多 → 用收入升基地槽位 → 收藏品等级提升产值 →
+    速度到 Lv.10 就能重生，换永久金钱倍率（最多 20 次）。<br>
+    <b>小技巧：</b>沟渠每 300 米一条，左右中交替。警报响起时，画面里最近的安全沟渠会亮起绿框。
+  </div>`;
+}
+
+function openPanel(name){
+  if (!game) return;
+  const same = (currentPanel === name);
+  const body = document.getElementById('panelBody');
+  const scroll = same ? body.scrollTop : 0;
+  currentPanel = name;
+  game.paused = true;
+  game.keys = {};
+  game.joy.x = 0; game.joy.y = 0;
+  if (name === 'shop') body.innerHTML = shopHTML();
+  else if (name === 'base') body.innerHTML = baseHTML();
+  else if (name === 'index') body.innerHTML = indexHTML();
+  else body.innerHTML = helpHTML();
+  document.getElementById('modal').classList.remove('hidden');
+  body.scrollTop = scroll;
+}
+
+function closePanel(){
+  currentPanel = null;
+  document.getElementById('modal').classList.add('hidden');
+  if (started) game.paused = false;
+}
+
+function togglePanel(name){
+  if (currentPanel === name) closePanel();
+  else openPanel(name);
+}
+
+/* ---------- 输入 ---------- */
+const KEYMAP = {
+  KeyW:'up', ArrowUp:'up',
+  KeyS:'down', ArrowDown:'down',
+  KeyA:'left', ArrowLeft:'left',
+  KeyD:'right', ArrowRight:'right',
+};
+
+function bindInput(){
+  window.addEventListener('keydown', (e)=>{
+    if (!game) return;
+    const k = KEYMAP[e.code];
+    if (k){ game.keys[k] = true; e.preventDefault(); }
+    if (e.code === 'ShiftLeft' || e.code === 'ShiftRight'){ game.keys.shift = true; }
+    if (e.code === 'Space'){
+      if (started && !currentPanel){ game.jump(); }
+      e.preventDefault();
+    }
+    if (e.code === 'KeyE'){
+      if (!started) return;
+      togglePanel('shop');
+      e.preventDefault();
+    }
+    if (e.code === 'Escape'){
+      if (currentPanel) closePanel();
+    }
+    if (e.code === 'KeyM'){
+      toggleMute();
+    }
+  });
+
+  window.addEventListener('keyup', (e)=>{
+    if (!game) return;
+    const k = KEYMAP[e.code];
+    if (k) game.keys[k] = false;
+    if (e.code === 'ShiftLeft' || e.code === 'ShiftRight') game.keys.shift = false;
+  });
+
+  window.addEventListener('blur', ()=>{
+    if (!game) return;
+    game.keys = {};
+    game.joy.x = 0; game.joy.y = 0;
+  });
+
+  document.querySelectorAll('[data-panel]').forEach(btn=>{
+    btn.addEventListener('click', ()=> togglePanel(btn.dataset.panel));
+  });
+
+  document.getElementById('modal').addEventListener('click', (e)=>{
+    if (e.target.dataset.close) closePanel();
+  });
+
+  document.getElementById('panelBody').addEventListener('click', (e)=>{
+    const btn = e.target.closest('[data-action]');
+    if (!btn) return;
+    const action = btn.dataset.action;
+
+    if (action === 'close'){ closePanel(); return; }
+    if (action === 'open-index'){ openPanel('index'); return; }
+
+    if (action === 'buy'){
+      const r = game.buy(btn.dataset.kind);
+      if (!r.ok) toast(r.msg, '#fb7185');
+      openPanel('shop');
+      return;
+    }
+    if (action === 'up'){
+      const uid = Number(btn.dataset.uid);
+      if (!game.upgradeItem(uid)){ toast('金钱不足或已满级', '#fb7185'); }
+      openPanel('base');
+      return;
+    }
+    if (action === 'rebirth'){
+      if (!confirm('重生会重置速度等级与金钱（收藏品、槽位、倍率保留并提升），确定吗？')) return;
+      const r = game.rebirth();
+      if (!r.ok){ toast(r.msg, '#fb7185'); }
+      else { toast('重生完成！永久倍率已提升', '#fbbf24'); }
+      openPanel('shop');
+      return;
+    }
+  });
+
+  document.getElementById('muteBtn').addEventListener('click', toggleMute);
+
+  // 摇杆
+  const joyBase = document.getElementById('joyBase');
+  const knob = document.getElementById('joyKnob');
+  let joyId = null;
+
+  function joyUpdate(e){
+    if (e.pointerId !== joyId) return;
+    const r = joyBase.getBoundingClientRect();
+    const cx = r.left + r.width/2;
+    const cy = r.top + r.height/2;
+    let dx = e.clientX - cx;
+    let dy = e.clientY - cy;
+    const d = Math.hypot(dx, dy);
+    const max = r.width/2 - 22;
+    const cl = Math.min(1, d / max) || 0;
+    const nx = dx / (d || 1), ny = dy / (d || 1);
+    game.joy.x = nx * cl;
+    game.joy.y = -ny * cl;
+    knob.style.transform = `translate(${nx*cl*max}px,${ny*cl*max}px)`;
+  }
+
+  if (joyBase){
+    joyBase.addEventListener('pointerdown', (e)=>{
+      joyId = e.pointerId;
+      try{ joyBase.setPointerCapture(joyId); }catch(err){}
+      joyUpdate(e);
+      e.preventDefault();
+    });
+    joyBase.addEventListener('pointermove', joyUpdate);
+    const end = (e)=>{
+      if (e.pointerId !== joyId) return;
+      joyId = null;
+      game.joy.x = 0; game.joy.y = 0;
+      knob.style.transform = '';
+    };
+    joyBase.addEventListener('pointerup', end);
+    joyBase.addEventListener('pointercancel', end);
+    joyBase.addEventListener('lostpointercapture', end);
+  }
+
+  const sprintBtn = document.getElementById('sprintBtn');
+  if (sprintBtn){
+    const on = (e)=>{ game.keys.sprintBtn = true; e.preventDefault(); };
+    const off = (e)=>{ game.keys.sprintBtn = false; };
+    sprintBtn.addEventListener('pointerdown', on);
+    sprintBtn.addEventListener('pointerup', off);
+    sprintBtn.addEventListener('pointercancel', off);
+    sprintBtn.addEventListener('pointerleave', off);
+  }
+
+  if (IS_TOUCH){
+    document.getElementById('joystick').classList.remove('hidden');
+    document.getElementById('hint').textContent = '摇杆移动 · 冲刺按钮加速 · 走进沟渠躲海啸 · 顶部按钮打开商店';
+  }
+}
+
+function toggleMute(){
+  if (!game) return;
+  game.muted = !game.muted;
+  Sfx.setMuted(game.muted);
+  document.getElementById('muteBtn').textContent = game.muted ? '🔇' : '🔊';
+  game.save();
+  toast(game.muted ? '音效已关闭' : '音效已开启', '#9db0d4');
+}
+
+/* ---------- 启动 ---------- */
+function boot(){
+  canvas = document.getElementById('game');
+  ctx = canvas.getContext('2d');
+  resizeCanvas();
+  window.addEventListener('resize', ()=>{
+    resizeCanvas();
+  });
+
+  const save = readSave();
+  game = new Game(save);
+  Sfx.setMuted(game.muted);
+
+  document.getElementById('muteBtn').textContent = game.muted ? '🔇' : '🔊';
+
+  bindInput();
+
+  const startEl = document.getElementById('start');
+  const hudEl = document.getElementById('hud');
+  const playBtn = document.getElementById('playBtn');
+
+  if (save){
+    playBtn.textContent = '继续游戏 · CONTINUE';
+    document.getElementById('saveInfo').textContent =
+      `存档：${money(game.cash)} · 速度 Lv.${game.speedLv} · 重生 ${game.rebirths} 次 · 最远 ${Math.round(game.stats.best)}m`;
+  } else {
+    document.getElementById('saveInfo').textContent = '存档：自动保存在本机浏览器';
+  }
+
+  playBtn.addEventListener('click', ()=>{
+    Sfx.init();
+    Sfx.resume();
+    Sfx.setMuted(game.muted);
+    startEl.classList.add('hidden');
+    hudEl.classList.remove('hidden');
+    started = true;
+    game.paused = false;
+    game.resetWave(22);
+    game.save();
+    toast(IS_TOUCH ? '摇杆移动，走进沟渠可躲海啸' : 'WASD 移动，走进沟渠可躲海啸', '#7dd3fc');
+  });
+
+  document.getElementById('resetBtn').addEventListener('click', ()=>{
+    if (confirm('确定要删除本地存档吗？此操作无法撤销。')){
+      resetting = true;
+      game.paused = true;
+      clearSave();
+      location.reload();
+    }
+  });
+
+  document.addEventListener('visibilitychange', ()=>{
+    if (document.hidden && !resetting) game.save();
+  });
+  window.addEventListener('beforeunload', ()=>{ if (!resetting) game.save(); });
+
+  syncHUD(1);
+  let last = performance.now();
+  function loop(now){
+    const dt = Math.min((now - last) / 1000, 0.06);
+    last = now;
+    game.update(dt);
+    render(now);
+    syncHUD(dt);
+    requestAnimationFrame(loop);
+  }
+  requestAnimationFrame(loop);
+}
+
+/* 对外暴露，便于测试 / 调参 */
+window.Game = Game;
+window.CONFIG = CONFIG;
+window.ZONES = ZONES;
+window.BRAINROTS = BRAINROTS;
+window.WAVE_DEF = WAVE_DEF;
+window.RARITY = RARITY;
+window.TYPE_MAP = TYPE_MAP;
+window.speedCost = speedCost;
+window.carryCost = carryCost;
+window.slotsCost = slotsCost;
+window.itemUpCost = itemUpCost;
+window.trenchForIndex = trenchForIndex;
+window.trenchAtPoint = trenchAtPoint;
+window.zoneIndexAt = zoneIndexAt;
+window.pickRarity = pickRarity;
+
+if (!window.__HEADLESS__){
+  if (document.readyState === 'loading'){
+    document.addEventListener('DOMContentLoaded', boot);
+  } else {
+    boot();
+  }
+}
+</script>
+</body>
+</html>
